@@ -19,6 +19,7 @@ dependencies = [
     "pathlib>=1.0.1",
     "pypdf>=7.1.1",
     "pypdf2>=3.0.1",
+    "pysqlquery>=1.0.0",
     "python-dotenv>=1.2.4",
     "pytokencalc>=1.5.0",
     "supabase>=2.34.1",
