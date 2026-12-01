@@ -67,3 +67,10 @@ as $$
   order by c.embedding <=> query_embedding 
   limit match_count;
 $$;
+
+create or replace function reset_eval_tables()
+returns void
+language sql
+as $$
+  truncate table chunks, documents restart identity cascade;
+$$;
