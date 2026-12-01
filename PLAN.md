@@ -87,6 +87,13 @@ Goal: establish a strategy for the retrieval step
 
 Done definition: Working RAG on the launch subjects. Evaluation metrics collected.
 
+## W6: Advanced generation pipeline
+Goal: generate large structured amounts of content beyond simple Q/A
+
+- Initialization: a job is submitted to request one of several types of content: theory, exercises or mock exams through a tailored prompt template. Before the job is submitted, a request is made to pull relevant context
+- Context augmentation: the RAG provides the relevant context for the job. The job is packaged with the context and submitted in a queue.
+- St
+
 ## W6: Backend 
 Goal: Integrate the backend to support the application (authentication, routes, error tracking)
 
