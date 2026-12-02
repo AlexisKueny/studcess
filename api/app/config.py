@@ -15,4 +15,7 @@ supabase_client = create_client(
     os.getenv("VECTOR_DB_URL"),
     os.getenv("VECTOR_DB_KEY")
 )
-print(supabase_client)
+
+# Model selection
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "qwen/qwen3-embedding-8b")
+GENERATION_MODEL = os.getenv("GENERATION_MODEL", "openai/gpt-4o-mini")
