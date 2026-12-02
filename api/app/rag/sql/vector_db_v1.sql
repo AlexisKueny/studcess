@@ -1,5 +1,4 @@
 create extension if not exists vector;
-drop type if exists course,content_type,language cascade;
 
 -- enums
 create type course as enum ('calculus','programming');
