@@ -12,8 +12,8 @@ print(open_router_client)
 
 # Supabase config
 supabase_client = create_client(
-    os.getenv("VECTOR_DB_URL"),
-    os.getenv("VECTOR_DB_KEY")
+    os.getenv("VECTOR_DB_URL"), # type: ignore
+    os.getenv("VECTOR_DB_KEY") # type: ignore
 )
 
 # Model selection
