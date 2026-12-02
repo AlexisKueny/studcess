@@ -87,7 +87,15 @@ Goal: establish a strategy for the retrieval step
 
 Done definition: Working RAG on the launch subjects. Evaluation metrics collected.
 
-## W6: Backend 
+## W6: Advanced generation pipeline
+Goal: generate large structured amounts of content beyond simple Q/A
+
+- Initialization: a job is submitted to request one of several types of content: theory, exercises or mock exams through a tailored prompt template which first needs to get augmented with context and schemas:
+    - Context: context from the relevant call, therefore RAG calls are made to retrieve crucial information to handle a request. Eg. Generate a MCQ style question on scala operators, we would need to search the course material for information about scala operators
+    - Schemas: the formatting for the generation job. For example if we wish to make  MCQ style question we will need a schema: Question, 4 choices and a solution to this question
+- The job is submitted in a queue, implement parrelization to handle multiple such jobs at once. For example, for a page of 10 MCQ questions it is better to generate several at once rather than 1 by 1.
+
+## W7: Backend 
 Goal: Integrate the backend to support the application (authentication, routes, error tracking)
 
 - Integrate the RAG into the backend
@@ -104,8 +112,7 @@ Goal: Integrate the backend to support the application (authentication, routes, 
 
 Done definition: All RAG features are callable with the API, RBAC is there and working authentication
 
-
-## W7: Frontend integration
+## W8: Frontend integration
 Goal: Build a frontend to support user interaction
 
 - Page design, layout and navigation
@@ -133,7 +140,7 @@ Goal: Build a frontend to support user interaction
 
 Done definition: There is a user interface for the project
 
-## W8: User uploads
+## W9: User uploads
 Goal: Support user uploads to help tailor the RAG to their use
 
 - Upload UI for user provided files
@@ -145,7 +152,7 @@ Goal: Support user uploads to help tailor the RAG to their use
 
 Done definition: Users are able to upload documents, such as their personal notes to their study plans. Ensure that these documents are isolated into their personal namespaces and can't be leaked
 
-## W9: Calendar scheduling
+## W10: Calendar scheduling
 Goal: Populate a calendar with study sessions for the user. Make it as convenient as possible with the user's preferences
 
 - Collect user's time preferences from the profile (eg. desired daily study time, timezone, off days or off hours etc)
@@ -157,7 +164,7 @@ Goal: Populate a calendar with study sessions for the user. Make it as convenien
 
 Done definition: Upon study plan creation an in-application calendar is displayed, populated and interactable by the user.
 
-## W10: Progress dashboard
+## W11: Progress dashboard
 Goal: Create a progress dashboard to track an illustrate the student's performance with the study materials at hand
 
 - Per study plan progress: track number of exercises done, hours spent study and performance in answering the questions. Estimate the student's readiness for an exam based on these metrics
@@ -166,7 +173,7 @@ Goal: Create a progress dashboard to track an illustrate the student's performan
 
 Done definition: Working and meaningful dashboard to highlight progress metrics.
 
-## W11: Dynamic study plan readaptation
+## W12: Dynamic study plan readaptation
 Goal: Dynamic modification of the study plan, i.e. calendar hours and material to adjust to the student's performance
 
 - Strong point handling: increase the complexity of the future exercises, or remove extra material if the user is at ease with the topic
@@ -176,7 +183,7 @@ Goal: Dynamic modification of the study plan, i.e. calendar hours and material t
 
 Done definition: Dynamic rewriting of the study plan is functional
 
-## W12: Admin account
+## W13: Admin account
 Goal create an admin interface for application administrators
 
 - Administrators can view the created user accounts 
@@ -185,7 +192,7 @@ Goal create an admin interface for application administrators
 
 Done definition: a working functional interface for admin users
 
-## W13: Scaling and performance
+## W14: Scaling and performance
 Goal: Understand how the application behaves under load, find the bottlenecks and sacle the application (eg. more users, bigger corpus)
 
 - Define scale goals (number of users, number of chunks)
@@ -199,7 +206,7 @@ Goal: Understand how the application behaves under load, find the bottlenecks an
 
 Done definition: Application metrics can be visualized through the admministrator dashboard, the application responds well to scaling.
 
-## W14: Continuous maintenance (throughout project development)
+## W15: Continuous maintenance (throughout project development)
 Goal: develop unit tests for continuous test integration and write documentation
 
 - Write unit tests to cover most of the application code and the API routes
@@ -208,7 +215,7 @@ Goal: develop unit tests for continuous test integration and write documentation
 - Write a user manual for using the app
 - Continuously collect performance metrics
 
-## W15: Project wrapup
+## W16: Project wrapup
 Goal: prepare the project for the presentation
 
 - Plan the project demo
