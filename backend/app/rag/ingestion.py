@@ -15,7 +15,7 @@ from docling_core.transforms.chunker.hybrid_chunker import HybridChunker
 from docling_core.transforms.chunker.tokenizer.huggingface import HuggingFaceTokenizer
 from docling_core.transforms.chunker.tokenizer.openai import OpenAITokenizer
 
-from app.config import open_router_client, supabase_client
+from config import open_router_client, supabase_client
 
 from .models import Chunk, Document
 

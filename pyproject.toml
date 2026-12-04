@@ -1,5 +1,5 @@
 [project]
-name = "api"
+name = "studcess"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -30,6 +30,3 @@ dependencies = [
     "supabase>=2.34.1",
     "tiktoken>=0.14.0",
 ]
-
-[project.scripts]
-api = "api:main"

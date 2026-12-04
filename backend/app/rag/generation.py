@@ -1,6 +1,6 @@
 from __future__ import annotations
 import logging
-from app.config import open_router_client
+from config import open_router_client
 from .models import Query
 
 NOT_COVERED = "This isn't covered in the available course material."

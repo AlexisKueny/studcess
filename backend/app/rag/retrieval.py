@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 
-from app.config import open_router_client, supabase_client
+from config import open_router_client, supabase_client
 
 from .models import Query
 
@@ -32,6 +32,7 @@ def retrieve_context(query: Query, embedding_model, K: int = 5, match_threshold:
                 "match_threshold": match_threshold,
                 "match_count": K,
                 "course_filter": query.course,
+                "embedding_model_filter": embedding_model,
                 "content_type_filter": query.content_type,
                 "language_filter": query.language,
             },
