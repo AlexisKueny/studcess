@@ -22,5 +22,5 @@ if __name__ == "__main__":
         supabase_client.rpc("reset_eval_tables").execute()
     for sample in samples:
         convert(sample)
-        chunk(sample, EMBEDDING_MODEL)
+        chunk(sample)
         embed_chunks(sample, EMBEDDING_MODEL)

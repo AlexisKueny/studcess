@@ -21,6 +21,8 @@ def retrieve_context(query: Query, embedding_model, K: int = 5, match_threshold:
         logger.error("Error embedding chunk: %s", e)
         raise
 
+    if isinstance(res, str):
+        raise RuntimeError(f"Unexpected embeddings response: {res[:200]}")
     question_embedding = res.data[0].embedding  # list of lists of floats
 
     # Call the retrieval database function
