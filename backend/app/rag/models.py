@@ -67,6 +67,7 @@ class Chunk:
 
     # 2. Fill out when we apply the embedding model
     embedding: list[float] | None = None
+    embedding_model: str | None = None  # The embedding model used to generate the embedding
 
     @property
     def embedded_text(self) -> str:
@@ -92,6 +93,7 @@ class Chunk:
             "pages": self.pages,
             "content_hash": self.content_hash,
             "embedding": self.embedding,
+            "embedding_model": self.embedding_model,
         }
 
 @dataclass

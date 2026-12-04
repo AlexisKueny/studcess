@@ -1,37 +1,37 @@
-import os
-import sys
-
+"""
+The home page of the Studcess app, where users can create and manage their study plans.
+"""
 import streamlit as st
-
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-os.chdir(project_root)
-
-for path in (project_root, os.path.join(project_root, "backend")):
-    if path not in sys.path:
-        sys.path.insert(0, path)
+from postgrest.exceptions import APIError
 
 from app.rag.models import Course
 from ui.models import StudyPlan
+from ui.plans_repository import create_plan, delete_plan, get_plans
+
+from postgrest.exceptions import APIError
+
+MAX_TOPICS = 20
+MAX_TOPIC_LENGTH = 20
+
+# Helpers
+def clean_topic_names(topics: list[str]) -> list[str]:
+    cleaned = []
+
+    for t in topics:
+        t = " ".join(t.split()).lower()
+        if t:
+            cleaned.append(t)
+
+    return list(set(cleaned))
+
 
 st.title("Welcome to Studcess")
 
 st.header("Manage your study plans")
 
-if "existing_plans" not in st.session_state:
-    st.session_state.existing_plans = [
-        StudyPlan(f"Plan {number}", None, [], None, [], "")
-        for number in range(1, 4)
-    ]
+existing_plans: list[StudyPlan] = get_plans()
 
-existing_plans: list[StudyPlan] = [
-    plan
-    if isinstance(plan, StudyPlan)
-    else StudyPlan(plan, None, [], None, [], "")
-    for plan in st.session_state.existing_plans
-]
-st.session_state.existing_plans = existing_plans
-
-# Study plan creation form
+# ------------------ Study plan creation form --------------------------
 @st.dialog("Create a new study plan")
 def create_study_plan():
     with st.form("create_study_plan_form"):
@@ -41,24 +41,21 @@ def create_study_plan():
         subject  = st.selectbox(
             "Select the exam subject",
             # TODO: pull from DB
-            ("Mathematics", "Physics", "Chemistry", "Biology", "Computer Science"),
+            list(Course),
+            format_func=lambda course: course.value.title(),
             index=None,
             placeholder="Select a subject",
         )
         
         # Select exam topics the plan would cover
+        suggested_topics = [] 
+        
         topics = st.multiselect(
-            "Select topics to include in the study plan",
-            # TODO: pull from DB
-            (
-                "Algebra",
-                "Calculus",
-                "Mechanics",
-                "Thermodynamics",
-                "Organic Chemistry",
-                "Genetics",
-                "Algorithms",
-            )
+            "Topics to include in the study plan",
+            suggested_topics,  # can be an empty list for now
+            accept_new_options=True,
+            max_selections=MAX_TOPICS,
+            placeholder="Pick or type a topic and press enter",
         )
         
         # Exam date selection
@@ -87,65 +84,64 @@ def create_study_plan():
         submitted = st.form_submit_button("Create plan", type="primary")
 
     if submitted:
+        names = clean_topic_names(topics)
+        too_long = [n for n in names if len(n) > MAX_TOPIC_LENGTH]        
+        
         if not plan_name.strip():
             st.error("Enter a name for your study plan.")
+        elif any(p.exam_name == plan_name.strip() for p in existing_plans):
+            st.error("A study plan with this name already exists.")
         elif subject is None:
             st.error("Select an exam subject.")
+        elif too_long:
+            st.error(f"Topics must be at most {MAX_TOPIC_LENGTH} characters: {too_long}")
         else:
-            study_plan = StudyPlan(
+            plan = StudyPlan(
                 exam_name=plan_name.strip(),
-                exam_subject=subject,
-                topics=topics,
+                course=subject,
+                topics=names,
                 exam_date=exam_date,
                 uploaded_files=uploaded_files,
-                description=description
+                description=description.strip(),
             )
-            existing_plans.append(study_plan)
-            st.rerun()
+            
+            try:
+                create_plan(plan)
+            except APIError as e:
+                if e.code == "23505":
+                    st.error("A study plan with this name already exists.")
+                else:
+                    raise
+            else:
+                st.rerun()
 
 if st.button("Create a new study plan", type="primary"):
     create_study_plan()
 
-topic_badge_colors = ("red", "green", "blue", "orange", "violet", "yellow", "gray")
+# ------------------ Display existing study plans --------------------------
+topic_badge_colors = ("red", "green", "blue", "orange", "violet", "yellow")
 
-for index, plan in enumerate(st.session_state.existing_plans.copy()):
+for plan in existing_plans:
     with st.container(border=True):
         st.subheader(plan.exam_name)
-        st.write(f"Subject: {plan.exam_subject or 'Not selected'}")
-        
+        st.write(f"Subject: {plan.course.value.title()}")
+
         if plan.exam_date is not None:
             st.write(f"Exam date: {plan.exam_date}")
-            
-        if plan.exam_subject is not None:
-            st.write(plan.exam_subject)
-            
+
         if plan.topics:
             with st.container(horizontal=True, gap="small"):
                 for topic_index, topic in enumerate(plan.topics):
                     st.badge(
                         topic,
-                        color=topic_badge_colors[
-                            topic_index % len(topic_badge_colors)
-                        ],
+                        color=topic_badge_colors[topic_index % len(topic_badge_colors)],
                     )
-                            
-        subject_to_course = {
-            "Mathematics": Course.CALCULUS,
-            "Computer Science": Course.PROGRAMMING,
-        }
 
-        if st.button("Open plan", key=f"open_plan_{index}"):
+        if st.button("Open plan", key=f"open_plan_{plan.id}"):
             st.session_state["selected_study_plan"] = plan
-            course = subject_to_course.get(plan.exam_subject or "")
-
-            if course is None:
-                st.session_state.pop("chat_course", None)
-            else:
-                st.session_state["chat_course"] = course
-
-            st.session_state["messages"] = []
             st.switch_page("pages/chat.py")
-
-        if st.button(f"Delete {plan.exam_name}", key=f"delete_plan_{index}"):
-            existing_plans.remove(plan)
+            
+        if st.button(f"Delete {plan.exam_name}", key=f"delete_plan_{plan.id}"):
+            delete_plan(plan.id)
+            st.session_state.get("chats", {}).pop(plan.id, None)
             st.rerun()

@@ -30,3 +30,12 @@ dependencies = [
     "supabase>=2.34.1",
     "tiktoken>=0.14.0",
 ]
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+dev-mode-dirs = [".", "backend"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend/app", "ui"]

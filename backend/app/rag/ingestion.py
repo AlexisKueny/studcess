@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import logging
+from typing import Any, cast
+from uuid import UUID
 
 import tiktoken
 from docling.datamodel.base_models import InputFormat
@@ -11,8 +13,8 @@ from docling.datamodel.pipeline_options import (
     PdfPipelineOptions,
 )
 from docling.document_converter import DocumentConverter, PdfFormatOption
+from docling_core.transforms.chunker.hierarchical_chunker import DocChunk
 from docling_core.transforms.chunker.hybrid_chunker import HybridChunker
-from docling_core.transforms.chunker.tokenizer.huggingface import HuggingFaceTokenizer
 from docling_core.transforms.chunker.tokenizer.openai import OpenAITokenizer
 
 from config import open_router_client, supabase_client
@@ -50,24 +52,11 @@ def convert(sample: Document) -> None:
     sample.page_count = docling_doc.num_pages()
 
 
-def chunk(sample: Document, embedding_model: str) -> None:
-    # Different tokenizers for each family
-    if "openai" in embedding_model.lower():
-        tokenizer = OpenAITokenizer(
-            # CHANGED: tiktoken knows "text-embedding-3-small", not "openai/text-embedding-3-small"
-            tokenizer=tiktoken.encoding_for_model(embedding_model.split("/", 1)[-1]),
-            max_tokens=500,
-        )
-    elif "gemini" in embedding_model.lower() or "pplx" in embedding_model.lower():
-        tokenizer = OpenAITokenizer(
-            tokenizer=tiktoken.get_encoding("o200k_base"),
-            max_tokens=500,
-        )
-    else:
-        tokenizer = HuggingFaceTokenizer.from_pretrained(
-            model_name=embedding_model,
-            max_tokens=500,
-        )
+def chunk(sample: Document) -> None:
+    tokenizer = OpenAITokenizer(
+        tokenizer=tiktoken.get_encoding("cl100k_base"),
+        max_tokens=500,
+    )
 
     chunker = HybridChunker(
         tokenizer=tokenizer,
@@ -78,6 +67,8 @@ def chunk(sample: Document, embedding_model: str) -> None:
 
     sample.chunks = []
     for i, chunk in enumerate(chunker.chunk(sample.docling_doc)):
+        assert isinstance(chunk, DocChunk)
+
         # Get the heading path
         if chunk.meta.headings:
             headings = chunk.meta.headings
@@ -109,41 +100,65 @@ def chunk(sample: Document, embedding_model: str) -> None:
     logger.info("Sample chunks length: %d", len(sample.chunks))
 
 
-def embed_chunks(sample: Document, embedding_model) -> None:
+def embed_chunks(sample: Document, embedding_model: str) -> None:
     assert sample.chunks is not None
 
-    for chunk in sample.chunks:
-        try:
-            res = open_router_client.embeddings.generate(
-                input=chunk.embedded_text,
-                model=embedding_model,
-            )
-            logger.debug("Chunk successfully embedded")
-        except Exception as e:
-            logger.error("Error embedding chunk: %s", e)
-            raise
+    # Insert the document into the database and get its ID
+    doc_response = (
+        supabase_client.table("documents")
+        .upsert(sample.row, on_conflict="file_hash")
+        .execute()
+    )
+    if not doc_response.data:
+        raise RuntimeError(f"Document upsert returned no row: {sample.title}")
+    doc_rows = cast(list[dict[str, Any]], doc_response.data)
+    sample.id = UUID(doc_rows[0]["id"])
+    logger.info("Stored document %s", sample.title)
 
-        embedding = res.data[0].embedding  # list of lists of floats
-        chunk.embedding = embedding
+    # Check which chunks are already in the database for this document and embedding model
+    hashes = list({c.content_hash for c in sample.chunks})
+    existing = (
+        supabase_client.table("chunks")
+        .select("content_hash")
+        .eq("document_id", str(sample.id))
+        .eq("embedding_model", embedding_model)
+        .in_("content_hash", hashes)
+        .execute()
+    )
+    seen = {
+        row["content_hash"]
+        for row in cast(list[dict[str, Any]], existing.data or [])
+    }
 
-    # Store the document
-    try:
-        response = supabase_client.table("documents").upsert(sample.row, on_conflict="file_hash").execute()
-        logger.info("Successfully inserted %s", sample.title)
+    # Identify chunks that are missing embeddings and generate embeddings for them
+    missing = []
+    for c in sample.chunks:
+        if c.content_hash not in seen:
+            missing.append(c)
+            seen.add(c.content_hash)
 
-        # Set document id field in the document class
-        assert response.data[0] is not None
-        sample.id = response.data[0]["id"]
-    except Exception:
-        logger.error("Error inserting document: %s", sample.title)
-        raise
+    if not missing:
+        logger.info("All chunks already embedded for %s", sample.title)
+        return
 
-    # Store the chunks
-    for chunk in sample.chunks:
-        try:
-            # Only insert new row if the content is unique, otherwise update
-            response = supabase_client.table("chunks").upsert(chunk.row, on_conflict="content_hash").execute()
-            logger.debug("Successfully inserted %d chunks.", len(response.data))
-        except Exception as e:
-            logger.error("Error inserting data: %s", e)
-            raise
+    # Generate embeddings for the missing chunks
+    response = open_router_client.embeddings.generate(
+        input=[c.embedded_text for c in missing],
+        model=embedding_model,
+    )
+    if isinstance(response, str):
+        raise RuntimeError(f"Unexpected embeddings response: {response[:200]}")
+
+    embeddings = sorted(response.data, key=lambda item: item.index)
+    if len(embeddings) != len(missing):
+        raise RuntimeError("Embedding response count did not match chunk count")
+
+    for c, result in zip(missing, embeddings):
+        c.embedding = result.embedding
+        c.embedding_model = embedding_model
+
+    supabase_client.table("chunks").upsert(
+        [c.row for c in missing],
+        on_conflict="document_id,embedding_model,content_hash",
+    ).execute()
+    logger.info("Embedded %d new chunks for %s", len(missing), sample.title)
