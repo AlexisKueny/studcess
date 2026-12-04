@@ -1,6 +1,8 @@
 create extension if not exists vector;
 
 -- enums
+drop type course,content_type,language cascade;
+
 create type course as enum ('calculus','programming');
 
 create type content_type as enum ('theory','exercises','exam');
@@ -28,15 +30,18 @@ create table if not exists chunks(
   embedded_text    text not null,
   heading_path     text,
   pages            int[],
-  content_hash     text unique not null,
+  content_hash     text not null,
   embedding        vector not null,
   created_at       timestamptz not null default now(),
-  unique (document_id, content_hash),
-  unique (document_id, chunk_index)
+  embedding_model  text not null,
+
+  unique(document_id,embedding_model,content_hash),
+  unique(document_id,embedding_model,chunk_index)
 );
 
 create or replace function match_chunks(
   query_embedding vector,
+  embedding_model_filter text,
   match_threshold float,
   match_count int default 5,
   course_filter text default null,
@@ -46,6 +51,7 @@ create or replace function match_chunks(
 returns table (
     id uuid, 
     document_id uuid,
+    source_path text,
     content text,
     similarity float
 )
@@ -59,7 +65,8 @@ as $$
       1 - (c.embedding <=> query_embedding) as similarity
   from chunks c
   join documents d on d.id = c.document_id
-  where 1 - (c.embedding <=> query_embedding) > match_threshold
+  where c.embedding_model = embedding_model_filter
+    and 1 - (c.embedding <=> query_embedding) > match_threshold
     and (course_filter is null or d.course::text = course_filter)
     and (content_type_filter is null or d.content_type::text = content_type_filter)
     and (language_filter is null or d.language::text = language_filter)

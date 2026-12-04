@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-from app.config import EMBEDDING_MODEL, supabase_client
+from config import EMBEDDING_MODEL, supabase_client
 from app.rag.ingestion import chunk, convert, embed_chunks
 from app.rag.models import ContentType, Course, Document, Language
 

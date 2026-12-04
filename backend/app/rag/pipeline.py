@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from app.config import EMBEDDING_MODEL, GENERATION_MODEL
+from config import EMBEDDING_MODEL, GENERATION_MODEL
 
 from .generation import NOT_COVERED, generate_answer
 from .models import ContentType, Course, Language, Query
