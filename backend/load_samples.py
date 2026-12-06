@@ -1,26 +1,32 @@
-import sys
 from pathlib import Path
 
 from config import EMBEDDING_MODEL, supabase_client
 from app.rag.ingestion import chunk, convert, embed_chunks
 from app.rag.models import ContentType, Course, Document, Language
+from app.rag.categorization import categorize
 
 RESET = True
 samples_path = Path(__file__).resolve().parent / "sample-data"
 
 samples = [
-    Document(path=samples_path / "cours_ana1.pdf", title="Analyse 1",
-             course=Course.CALCULUS, content_type=ContentType.THEORY, language=Language.FRENCH),
-    Document(path=samples_path / "02_structure_fr.pdf", title="Structure d'un programme",
-             course=Course.PROGRAMMING, content_type=ContentType.THEORY, language=Language.FRENCH),
-    Document(path=samples_path / "exam1-2022-sol-1.pdf", title="Programming midterm",
-             course=Course.PROGRAMMING, content_type=ContentType.EXAM, language=Language.FRENCH),
 ]
 
+folders = {
+    "Theory": ContentType.THEORY,
+    "Lab": ContentType.EXERCISES,
+    "Exam": ContentType.EXAM,
+}
+
+for folder, content_type in folders.items():
+    for pdf in sorted((samples_path / "Programmation_imperative" / folder).glob("*.pdf")):
+        samples.append(Document(path=pdf, title=pdf.stem,
+                                course=Course.PROGRAMMING, content_type=content_type, language=Language.FRENCH))
+
 if __name__ == "__main__":
-    if RESET:  # clear everything
+    if RESET:
         supabase_client.rpc("reset_eval_tables").execute()
     for sample in samples:
         convert(sample)
         chunk(sample)
+        categorize(sample)
         embed_chunks(sample, EMBEDDING_MODEL)
