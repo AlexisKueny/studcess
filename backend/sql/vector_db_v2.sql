@@ -46,7 +46,6 @@ create table if not exists chunks(
   created_at       timestamptz not null default now(),
   embedding_model  text not null,
 
-  unique(document_id,embedding_model,content_hash),
   unique(document_id,embedding_model,chunk_index)
 );
 

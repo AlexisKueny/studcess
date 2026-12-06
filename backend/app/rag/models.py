@@ -64,6 +64,7 @@ class Chunk:
     content: str
     pages: list[int] | None = None  # Set converted to list
     heading_path: str | None = None  # Path of md headings: Chapter 4 > Lists > List comprehensions
+    topic: str | None = None
 
     # 2. Fill out when we apply the embedding model
     embedding: list[float] | None = None
@@ -90,6 +91,7 @@ class Chunk:
             "content": self.content,
             "embedded_text": self.embedded_text,
             "heading_path": self.heading_path,
+            "topic": self.topic,
             "pages": self.pages,
             "content_hash": self.content_hash,
             "embedding": self.embedding,

@@ -1,0 +1,60 @@
+from config import GENERATION_MODEL, open_router_client, supabase_client
+
+from .models import Chunk, Course, Document
+
+import logging
+logger = logging.getLogger(__name__)
+
+CATEGORIZATION_PROMPT = """
+Here is a list of headings from a {course} course: {headings}
+Here is the list of existing topics: {topics}
+
+If these headings belong to one of the existing topics, reply with that topic's name exactly as written.
+Otherwise, reply with a new topic name of a couple of words, in English.
+Reply with the topic name only.
+"""
+
+# Get the list of existing topics
+def get_topics(course: Course) -> list[str]:
+    rows = supabase_client.table("course_topics_view").select("topic").eq("course", course.value).execute().data
+    
+    topics = []
+    
+    for r in rows:
+        topics.append(r["topic"]) # type: ignore
+    
+    return topics
+
+# Ask LLM to categorize a group of headings
+def ask_topic(course: Course, headings: list[str], topics: list[str]) -> str:
+    prompt = CATEGORIZATION_PROMPT.format(course=course.value, headings=headings, topics=topics)
+    response = open_router_client.chat.send(
+        model=GENERATION_MODEL,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    
+    content: str = response.choices[0].message.content # type: ignore
+    return content.strip()
+
+# General method
+def categorize(sample: Document) -> None:
+    assert sample.chunks is not None
+
+    topics = get_topics(sample.course)
+    
+    groups: dict[str, list[Chunk]] = {}
+    for c in sample.chunks:
+        parent = c.heading_path.split(" > ")[0] if c.heading_path else sample.title
+        
+        if parent not in groups:
+            groups[parent] = []
+        groups[parent].append(c)
+
+    for parent, chunks in groups.items():
+        headings = list({c.heading_path or parent for c in chunks})
+        topic = ask_topic(sample.course, headings, topics)
+        if topic not in topics:
+            topics.append(topic)
+        logger.info("%s -> %s", parent, topic)
+        for c in chunks:
+            c.topic = topic
