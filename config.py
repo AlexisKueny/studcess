@@ -17,5 +17,5 @@ if not url or not key:
 supabase_client = create_client(url, key)
 
 # Model selection
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "qwen/qwen3-embedding-8b")
-GENERATION_MODEL = os.getenv("GENERATION_MODEL", "openai/gpt-4o-mini")
+EMBEDDING_MODEL = "qwen/qwen3-embedding-8b"
+GENERATION_MODEL="gpt-4o-mini"

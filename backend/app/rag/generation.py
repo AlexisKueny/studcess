@@ -1,5 +1,4 @@
 from __future__ import annotations
-import logging
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -8,8 +7,6 @@ from .models import Course, Language, Query
 from .prompts import CONTEXT_BLOCK, SHARED_PROMPT
 
 NOT_COVERED = "This isn't covered in the available course material."
-
-logger = logging.getLogger(__name__)
 
 def generate_answer(query: Query, generative_model):
     # TODO: Make it a variable to select prompt templates inside a JSON file
@@ -41,7 +38,7 @@ def generate_answer(query: Query, generative_model):
         answer = response.choices[0].message.content
 
     except Exception as e:
-        logger.error("Error prompting model: %s", e)
+        print("Error prompting model:", e)
         raise 
     
     query.answer = response.choices[0].message.content # type: ignore
@@ -92,6 +89,6 @@ def generate_structured(schema, messages: list[dict], model: str = GENERATION_MO
     try:
         return adapter.validate_json(raw) # type: ignore
     except ValidationError as e:
-        logger.error("Invalid generated content: %s", e)
+        print("Invalid generated content:", e)
         raise
     

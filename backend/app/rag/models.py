@@ -163,7 +163,7 @@ class Section:
 @dataclass
 class TheoryPage:
     template = THEORY_PAGE_PROMPT
-    chunk_budget = {ContentType.THEORY: 10}
+    chunk_budget = {ContentType.THEORY: 3}
     batch_size = 1
 
     title: str
@@ -175,7 +175,7 @@ class TheoryPage:
 @dataclass
 class MCQBatch:
     template = MCQ_PAGE_PROMPT
-    chunk_budget = {ContentType.EXERCISES: 10}
+    chunk_budget = {ContentType.EXERCISES: 3}
     batch_size = 5
 
     questions: list[MCQ]
@@ -184,7 +184,7 @@ class MCQBatch:
 @dataclass
 class OpenQuestionBatch:
     template = OPEN_QUESTION_PAGE_PROMPT
-    chunk_budget = {ContentType.EXERCISES: 10}
+    chunk_budget = {ContentType.EXERCISES: 3}
     batch_size = 2
 
     questions: list[OpenQuestion]

@@ -14,10 +14,12 @@ st.set_page_config(page_title="Studcess", page_icon="🧑‍🎓")
 
 # ---------------------------------------------------  Navigation ---------------------------------------------------
 home = st.Page("home.py", title="Home", icon=":material/home:", default=True)
-chat = st.Page("pages/chat.py", title="Chat", icon="💬")
-study = st.Page("pages/study.py", title="Study", icon="📖")
+chat = st.Page("study_plan/chat.py", title="Chat", icon="💬")
+study = st.Page("study_plan/study.py", title="Study", icon="📖")
+theory = st.Page("study_plan/theory.py", title="Theory", icon="📄")
+exercises = st.Page("study_plan/exercises.py", title="Exercises", icon="📝")
 
-pg = st.navigation([home, chat, study], position="hidden")
+pg = st.navigation([home, chat, study, theory, exercises], position="hidden")
 
 # Going home closes the open plan
 if pg.url_path == home.url_path:
@@ -27,7 +29,7 @@ with st.sidebar:
     st.page_link(home)
 
     if plan := st.session_state.get("selected_study_plan"):
-        st.subheader(plan.exam_name)
+        st.header(plan.exam_name)
         st.page_link(chat)
         st.page_link(study)
 

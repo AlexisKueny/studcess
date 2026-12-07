@@ -23,7 +23,13 @@ Reply with the topic name only.
 
 # Get the list of existing topics
 def get_topics(course: Course) -> list[str]:
-    rows = supabase_client.table("course_topics_view").select("topic").eq("course", course.value).execute().data
+    """Query the database to get the list of topics"""
+    rows = (
+        supabase_client.table("course_topics_view")
+        .select("topic")
+        .eq("course", course.value)
+        .execute()
+    .data)
     
     topics = []
     
@@ -34,6 +40,7 @@ def get_topics(course: Course) -> list[str]:
 
 # Ask LLM to categorize a group of headings
 def ask_topic(course: Course, headings: list[str], topics: list[str]) -> str:
+    """Pass the prompt to the generation model with the course, headings and topics as context"""
     prompt = CATEGORIZATION_PROMPT.format(course=course.value, headings=headings, topics=topics)
     response = open_router_client.chat.send(
         model=GENERATION_MODEL,
@@ -50,6 +57,8 @@ def categorize(sample: Document) -> None:
     topics = get_topics(sample.course)
     
     groups: dict[str, list[Chunk]] = {}
+    
+    # Group the chunks by heading parent
     for c in sample.chunks:
         parent = c.heading_path.split(" > ")[0] if c.heading_path else sample.title
         
@@ -57,11 +66,15 @@ def categorize(sample: Document) -> None:
             groups[parent] = []
         groups[parent].append(c)
 
+    # Assign the topic to chunks
     for parent, chunks in groups.items():
         headings = list({c.heading_path or parent for c in chunks})
         topic = ask_topic(sample.course, headings, topics)
+        
         if topic not in topics:
             topics.append(topic)
+            
         logger.info("%s -> %s", parent, topic)
+        
         for c in chunks:
             c.topic = topic
