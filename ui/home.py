@@ -71,6 +71,7 @@ def create_study_plan():
         
         submitted = st.form_submit_button("Create plan", type="primary")
 
+    # Validation checks
     if submitted:        
         if not plan_name.strip():
             st.error("Enter a name for your study plan.")
@@ -82,7 +83,7 @@ def create_study_plan():
             plan = StudyPlan(
                 exam_name=plan_name.strip(),
                 course=subject,
-                topics=names,
+                topics=topics,
                 exam_date=exam_date,
                 uploaded_files=uploaded_files,
                 description=description.strip(),
@@ -122,7 +123,7 @@ for plan in existing_plans:
 
         if st.button("Open plan", key=f"open_plan_{plan.id}"):
             st.session_state["selected_study_plan"] = plan
-            st.switch_page("pages/chat.py")
+            st.switch_page("study_plan/chat.py")
             
         if st.button(f"Delete {plan.exam_name}", key=f"delete_plan_{plan.id}"):
             delete_plan(plan.id)
