@@ -1,3 +1,10 @@
+"""
+This file handles the categorization by topic for chunks inside documents, based on their attributing heading path. Here is how it works:
+1. Get the memory of topics
+2. Pass the heading path and memory to LLM
+3. LLM makes judgment call. If the heading path belongs to a previously mentioned topic classify as such. Otherwise add a new topic to memory
+"""
+
 from config import GENERATION_MODEL, open_router_client, supabase_client
 
 from .models import Chunk, Course, Document
