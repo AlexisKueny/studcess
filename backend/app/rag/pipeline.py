@@ -1,12 +1,10 @@
-from __future__ import annotations
-
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from config import EMBEDDING_MODEL, GENERATION_MODEL
 
-from .generation import NOT_COVERED, generate_answer
+from .generation import NOT_COVERED, build_instructions, generate_answer, generate_structured
 from .models import ContentType, Course, Language, Query
-from .retrieval import retrieve_context
+from .retrieval import retrieve_context, retrieve_topic_chunks
 
 @dataclass
 class ChatResult:
@@ -22,8 +20,8 @@ def answer_question(
     query = Query(
         question=question,
         course=course,
-        content_type=content_type,
-        language=language,
+        content_type=content_type, # type: ignore
+        language=language, # type: ignore
     )
     
     retrieve_context(query, EMBEDDING_MODEL)
@@ -32,7 +30,19 @@ def answer_question(
         return ChatResult(answer=NOT_COVERED, in_scope=False)
     
     answer = generate_answer(query, GENERATION_MODEL)
-    if answer.strip().upper().startswith("IDK"):
+    
+    assert answer is not None
+    
+    if answer.strip().upper().startswith("IDK"): # type: ignore
         return ChatResult(answer=NOT_COVERED, in_scope=False)
     
-    return ChatResult(answer=answer, in_scope=True)
+    return ChatResult(answer=answer, in_scope=True) # type: ignore
+
+def generate_study_content(schema, topic: str, course: Course, language: Language, exam_description: str, count: int | None = None):
+    chunks = retrieve_topic_chunks(topic, course, schema, EMBEDDING_MODEL)
+
+    if not chunks:
+        return None
+
+    messages = build_instructions(schema, topic, course, language, exam_description, count or schema.batch_size, chunks)
+    return generate_structured(schema, messages)

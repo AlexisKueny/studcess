@@ -3,10 +3,14 @@ from enum import Enum
 import hashlib
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Annotated
 from uuid import UUID
 
 from docling_core.types.doc.document import DoclingDocument
 from postgrest.types import JSON
+from pydantic import ConfigDict, Field, with_config
+
+from .prompts import MCQ_PAGE_PROMPT, OPEN_QUESTION_PAGE_PROMPT, THEORY_PAGE_PROMPT
 
 # --------- Enums ------------
 class ContentType(str, Enum):
@@ -102,11 +106,11 @@ class Chunk:
 class Query:
     question: str
     course: Course
-    content_type: ContentType
-    language: Language
-    expected: str | None = None  # CHANGED: was required; a live user question has no expected answer
+    content_type: ContentType | None
+    language: Language | None
+    expected: str | None = None 
     context: JSON | None = None
-    answer: str | None = None  # CHANGED: was `answer = None` (a class attribute, not a field)
+    answer: str | None = None  
 
     # Evaluation models
     embedding_model: str | None = None
@@ -124,3 +128,69 @@ class Result:
     generation_model: str
     correct: bool
     
+# -------- Content generation -----------------
+STRICT = ConfigDict(extra="forbid")
+
+# Exercises
+@with_config(STRICT)
+@dataclass
+class MCQ:
+    question: str
+    options: Annotated[list[str], Field(min_length=4, max_length=4)]
+    answer: str
+    explanation: str
+
+    def __post_init__(self):
+        if self.answer not in self.options:
+            raise ValueError("answer must be in one of the options")
+
+@with_config(STRICT)
+@dataclass
+class OpenQuestion:
+    question: str
+    answer: str
+    explanation: str
+
+# Theory
+@with_config(STRICT)
+@dataclass
+class Section:
+    title: str
+    content: str
+    diagrams: list[str] | None
+
+@with_config(STRICT)
+@dataclass
+class TheoryPage:
+    template = THEORY_PAGE_PROMPT
+    chunk_budget = {ContentType.THEORY: 10}
+    batch_size = 1
+
+    title: str
+    sections: Annotated[list[Section], Field(min_length=1)]
+
+# TODO: mock exam definition
+
+@with_config(STRICT)
+@dataclass
+class MCQBatch:
+    template = MCQ_PAGE_PROMPT
+    chunk_budget = {ContentType.EXERCISES: 10}
+    batch_size = 5
+
+    questions: list[MCQ]
+
+@with_config(STRICT)
+@dataclass
+class OpenQuestionBatch:
+    template = OPEN_QUESTION_PAGE_PROMPT
+    chunk_budget = {ContentType.EXERCISES: 10}
+    batch_size = 2
+
+    questions: list[OpenQuestion]
+    
+SCHEMAS = {
+    "mcq": MCQBatch,
+    "open": OpenQuestionBatch,
+    "theory": TheoryPage,
+}

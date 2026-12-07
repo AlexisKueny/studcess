@@ -1,10 +1,14 @@
+""""
+File containing all the different retrieval methods for the RAG
+"""
+
 from __future__ import annotations
 
 import logging
 
 from config import open_router_client, supabase_client
 
-from .models import Query
+from .models import Course, Query
 
 logger = logging.getLogger(__name__)
 
@@ -48,3 +52,24 @@ def retrieve_context(query: Query, embedding_model, K: int = 5, match_threshold:
         raise 
 
     return query.context 
+
+def retrieve_topic_chunks(topic: str, course: Course, schema, embedding_model: str) -> list[dict]:
+    chunks = []
+    
+    for content_type, chunk_budget in schema.chunk_budget.items():
+        res = (
+            supabase_client.table("chunks")
+            .select("content, heading_path, chunk_index, documents!inner(course, content_type)")
+            .eq("topic", topic)
+            .eq("embedding_model", embedding_model)
+            .eq("documents.course", course.value)
+            .eq("documents.content_type", content_type.value)
+            .order("document_id")
+            .order("chunk_index")
+            .limit(chunk_budget)
+            .execute()
+        )
+        for c in res.data:
+            c["content_type"] = content_type.value # type: ignore
+        chunks += res.data
+    return chunks
