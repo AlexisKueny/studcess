@@ -7,10 +7,13 @@ from typing import Annotated
 from uuid import UUID
 
 from docling_core.types.doc.document import DoclingDocument
+from ftfy.fixes import remove_control_chars
 from postgrest.types import JSON
-from pydantic import ConfigDict, Field, with_config
+from pydantic import AfterValidator, ConfigDict, Field, with_config
 
 from .prompts import MCQ_PAGE_PROMPT, OPEN_QUESTION_PAGE_PROMPT, THEORY_PAGE_PROMPT
+
+CleanStr = Annotated[str, AfterValidator(remove_control_chars)]
 
 # --------- Enums ------------
 class ContentType(str, Enum):
@@ -135,10 +138,10 @@ STRICT = ConfigDict(extra="forbid")
 @with_config(STRICT)
 @dataclass
 class MCQ:
-    question: str
-    options: Annotated[list[str], Field(min_length=4, max_length=4)]
-    answer: str
-    explanation: str
+    question: CleanStr
+    options: Annotated[list[CleanStr], Field(min_length=4, max_length=4)]
+    answer: CleanStr
+    explanation: CleanStr
 
     def __post_init__(self):
         if self.answer not in self.options:
@@ -147,26 +150,26 @@ class MCQ:
 @with_config(STRICT)
 @dataclass
 class OpenQuestion:
-    question: str
-    answer: str
-    explanation: str
+    question: CleanStr
+    answer: CleanStr
+    explanation: CleanStr
 
 # Theory
 @with_config(STRICT)
 @dataclass
 class Section:
-    title: str
-    content: str
-    diagrams: list[str] | None
+    title: CleanStr
+    content: CleanStr
+    diagrams: list[CleanStr] | None
 
 @with_config(STRICT)
 @dataclass
 class TheoryPage:
     template = THEORY_PAGE_PROMPT
-    chunk_budget = {ContentType.THEORY: 3}
+    chunk_budget = {ContentType.THEORY: 10}
     batch_size = 1
 
-    title: str
+    title: CleanStr
     sections: Annotated[list[Section], Field(min_length=1)]
 
 # TODO: mock exam definition
@@ -175,7 +178,7 @@ class TheoryPage:
 @dataclass
 class MCQBatch:
     template = MCQ_PAGE_PROMPT
-    chunk_budget = {ContentType.EXERCISES: 3}
+    chunk_budget = {ContentType.EXERCISES: 10}
     batch_size = 5
 
     questions: list[MCQ]
@@ -184,7 +187,7 @@ class MCQBatch:
 @dataclass
 class OpenQuestionBatch:
     template = OPEN_QUESTION_PAGE_PROMPT
-    chunk_budget = {ContentType.EXERCISES: 3}
+    chunk_budget = {ContentType.EXERCISES: 10}
     batch_size = 2
 
     questions: list[OpenQuestion]

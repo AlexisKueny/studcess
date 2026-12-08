@@ -6,8 +6,11 @@ from typing import Any, cast
 import streamlit as st
 from postgrest.exceptions import APIError
 
+from app.rag.models import Language
 from config import supabase_client
 from ui.models import StudyPlan
+
+from pydantic import TypeAdapter
 
 @st.cache_data(ttl=60)
 def get_plans() -> list[StudyPlan]:
@@ -46,3 +49,31 @@ def create_plan(plan: StudyPlan) -> None:
 def delete_plan(plan_id: str) -> None:
     supabase_client.table("study_plans").delete().eq("id", plan_id).execute()
     get_plans.clear()
+    
+def get_generated(plan_id: str, topic: str, language: Language, schema):
+    res = (
+        supabase_client.table("generated_content")
+        .select("content")
+        .eq("plan_id",plan_id)
+        .eq("topic",topic)
+        .eq("language",language.value)
+        .eq("schema_name",schema.__name__)
+        .limit(1)
+        .execute()
+    )
+    
+    rows = cast(list[dict[str,Any]], res.data)
+    
+    if not rows:
+        return None
+    
+    return TypeAdapter(schema).validate_python(rows[0]["content"])
+
+def save_generated(plan_id:str, topic:str, language:Language, schema, content) -> None:
+    supabase_client.table("generated_content").upsert({
+        "plan_id": plan_id,
+        "topic": topic,
+        "language": language.value,
+        "schema_name": schema.__name__,
+        "content": TypeAdapter(schema).dump_python(content,mode="json")
+    }).execute()

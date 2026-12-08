@@ -9,13 +9,11 @@ from config import GENERATION_MODEL, open_router_client, supabase_client
 
 from .models import Chunk, Course, Document
 
-import logging
-logger = logging.getLogger(__name__)
-
 CATEGORIZATION_PROMPT = """
 Here is a list of headings from a {course} course: {headings}
 Here is the list of existing topics: {topics}
 
+If these headings do not cover subject matter a student would learn and be examined on (for example administration, schedules or a table of contents), reply with exactly: NONE
 If these headings belong to one of the existing topics, reply with that topic's name exactly as written.
 Otherwise, reply with a new topic name of a couple of words, in English.
 Reply with the topic name only.
@@ -71,10 +69,10 @@ def categorize(sample: Document) -> None:
         headings = list({c.heading_path or parent for c in chunks})
         topic = ask_topic(sample.course, headings, topics)
         
-        if topic not in topics:
+        if topic.strip().upper() == "NONE":
+            topic = None
+        elif topic not in topics:
             topics.append(topic)
-            
-        logger.info("%s -> %s", parent, topic)
         
         for c in chunks:
             c.topic = topic
