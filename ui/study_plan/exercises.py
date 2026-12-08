@@ -18,6 +18,8 @@ st.title(topic)
 with st.sidebar:
     language = st.selectbox("Language", list(Language), format_func=lambda l: l.name.title())
 
+st.header("Multiple choise questions")
+
 batch = get_content(MCQBatch, plan, topic, language)
 if batch:
     for i, q in enumerate(batch.questions):
@@ -30,11 +32,14 @@ if batch:
                 st.error(f"Wrong, the answer was: {q.answer}")
             st.caption(q.explanation)
 
+st.header("Open ended exercises")
+
 batch = get_content(OpenQuestionBatch, plan, topic, language)
 if batch:
-    st.subheader(f"Question {i + 1}")
-    st.markdown(q.question)
-    st.text_area("Your answer", key=f"open_{i}")
-    with st.expander("Show answer"):
-        st.markdown(q.answer)
-        st.caption(q.explanation)
+    for i, q in enumerate(batch.questions):
+        st.subheader(f"Question {i + 1}")
+        st.markdown(q.question)
+        st.text_area("Your answer", key=f"open_{i}")
+        with st.expander("Show answer"):
+            st.markdown(q.answer)
+            st.caption(q.explanation)

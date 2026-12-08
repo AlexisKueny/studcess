@@ -1,3 +1,6 @@
+"""
+This file works with generation.py to serve generated content to the user on demand
+"""
 from dataclasses import dataclass
 
 from config import EMBEDDING_MODEL, GENERATION_MODEL
