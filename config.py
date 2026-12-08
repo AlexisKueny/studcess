@@ -12,6 +12,8 @@ open_router_client = OpenRouter(api_key=os.getenv("OPENROUTER_SDK_KEY"))
 # Supabase config
 url = os.getenv("VECTOR_DB_URL")
 key = os.getenv("VECTOR_DB_KEY")
+public_key = os.getenv("VECTOR_DB_PUBLIC_KEY")
+
 if not url or not key:
     raise RuntimeError("VECTOR_DB_URL and VECTOR_DB_KEY must be set in .env")
 supabase_client = create_client(url, key)
