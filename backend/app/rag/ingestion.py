@@ -5,7 +5,6 @@ import logging
 from typing import Any
 from uuid import UUID
 
-import tiktoken
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import (
     HeadingHierarchyOptions,

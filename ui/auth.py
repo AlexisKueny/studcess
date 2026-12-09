@@ -16,6 +16,9 @@ def require_login() -> None:
         submitted = st.form_submit_button("Log in")
 
     if submitted:
+        assert url is not None
+        assert public_key is not None
+        
         client = create_client(url, public_key)
         try:
             res = client.auth.sign_in_with_password({"email": email, "password": password})

@@ -1,8 +1,7 @@
 create extension if not exists vector;
 
 -- reset functions
-drop function if exists match_chunks(vector, text, float, int, text, text, text);
-drop function if exists match_chunks(vector, text, float, int, text, text, text, text);
+drop function match_chunks(vector, text, float, int, text, text, text, text);
 drop function if exists reset_eval_tables();
 
 -- enums
@@ -102,6 +101,8 @@ returns table (
   id uuid,
   document_id uuid,
   source_path text,
+  content_type text,
+  heading_path text,
   content text,
   similarity float
 )
@@ -112,6 +113,8 @@ as $$
     c.id,
     c.document_id,
     d.source_path,
+    d.content_type::text,
+    c.heading_path,
     c.content,
     1 - (c.embedding <=> query_embedding) as similarity
   from chunks c
@@ -124,11 +127,4 @@ as $$
     and (topic_filter is null or c.topic = topic_filter)
   order by c.embedding <=> query_embedding
   limit match_count;
-$$;
-
-create or replace function reset_eval_tables()
-returns void
-language sql
-as $$
-  truncate table chunks, documents restart identity cascade;
 $$;

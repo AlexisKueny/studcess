@@ -113,7 +113,7 @@ class Query:
     content_type: ContentType | None
     language: Language | None
     expected: str | None = None 
-    context: JSON | None = None
+    context: list[dict] | None = None
     answer: str | None = None  
 
     # Evaluation models
