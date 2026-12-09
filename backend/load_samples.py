@@ -14,6 +14,7 @@ samples = [
 folders = {
     "Theory": ContentType.THEORY,
     "Lab": ContentType.EXERCISES,
+    "Exercises": ContentType.EXERCISES,
     "Exam": ContentType.EXAM,
 }
 
@@ -21,6 +22,12 @@ for folder, content_type in folders.items():
     for pdf in sorted((samples_path / "Programmation_imperative" / folder).glob("*.pdf")):
         samples.append(Document(path=pdf, title=pdf.stem,
                                 course=Course.PROGRAMMING, content_type=content_type, language=Language.FRENCH))
+    for pdf in sorted((samples_path / "Analyse1" / folder).glob("*.pdf")):
+        samples.append(Document(path=pdf, title=pdf.stem,
+                                course=Course.CALCULUS, content_type=content_type, language=Language.FRENCH))
+    for pdf in sorted((samples_path / "Computer_Architecture" / folder).glob("*.pdf")):
+        samples.append(Document(path=pdf, title=pdf.stem,
+                                course=Course.COMPUTER_ARCHITECTURE, content_type=content_type, language=Language.ENGLISH))
 
 if __name__ == "__main__":
     if RESET:

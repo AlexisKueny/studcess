@@ -24,6 +24,7 @@ class ContentType(str, Enum):
 class Course(str, Enum):
     CALCULUS = "calculus"
     PROGRAMMING = "programming"
+    COMPUTER_ARCHITECTURE = "computer_architecture"
 
 class Language(str, Enum):
     FRENCH = "fr"
@@ -178,7 +179,7 @@ class TheoryPage:
 @dataclass
 class MCQBatch:
     template = MCQ_PAGE_PROMPT
-    chunk_budget = {ContentType.EXERCISES: 10}
+    chunk_budget = {ContentType.EXERCISES: 10, ContentType.THEORY: 5}
     batch_size = 5
 
     questions: list[MCQ]
@@ -187,7 +188,7 @@ class MCQBatch:
 @dataclass
 class OpenQuestionBatch:
     template = OPEN_QUESTION_PAGE_PROMPT
-    chunk_budget = {ContentType.EXERCISES: 10}
+    chunk_budget = {ContentType.EXERCISES: 10, ContentType.THEORY: 5}
     batch_size = 2
 
     questions: list[OpenQuestion]
