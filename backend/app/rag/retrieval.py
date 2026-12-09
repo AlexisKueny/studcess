@@ -5,6 +5,7 @@ File containing all the different retrieval methods for the RAG
 from __future__ import annotations
 
 import logging
+from typing import cast
 
 from config import open_router_client, supabase_client
 
@@ -46,7 +47,7 @@ def retrieve_context(query: Query, embedding_model, K: int = 5, match_threshold:
 
         logger.debug("Retrieval success: %s", res.data)
 
-        query.context = res.data
+        query.context = cast(list[dict], res.data)
     except Exception as e:
         logger.error("Error retrieving context: %s", e)
         raise 
@@ -54,6 +55,8 @@ def retrieve_context(query: Query, embedding_model, K: int = 5, match_threshold:
     return query.context 
 
 def retrieve_topic_chunks(topic: str, course: Course, schema, embedding_model: str) -> list[dict]:
+    """Function for chunk retrieval by topic, takes the first chunk budget chunks at the start"""
+    
     chunks = []
     
     for content_type, chunk_budget in schema.chunk_budget.items():

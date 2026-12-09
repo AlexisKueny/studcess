@@ -20,6 +20,8 @@ def answer_question(
     content_type: ContentType | None = None,
     language: Language | None = None,
 ) -> ChatResult:
+    """Pipeline function for chatbot interface"""
+    
     query = Query(
         question=question,
         course=course,
@@ -42,6 +44,8 @@ def answer_question(
     return ChatResult(answer=answer, in_scope=True) # type: ignore
 
 def generate_study_content(schema, topic: str, course: Course, language: Language, exam_description: str, count: int | None = None):
+    """Pipeline function for advanced content generation"""
+    
     chunks = retrieve_topic_chunks(topic, course, schema, EMBEDDING_MODEL)
 
     if not chunks:

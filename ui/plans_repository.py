@@ -12,7 +12,7 @@ from ui.models import StudyPlan
 
 from pydantic import TypeAdapter
 
-@st.cache_data(ttl=60)
+@st.cache_data()
 def get_plans() -> list[StudyPlan]:
     response = (
         supabase_client.table("study_plans")
@@ -24,7 +24,7 @@ def get_plans() -> list[StudyPlan]:
     rows = cast(list[dict[str, Any]], response.data)
     return [StudyPlan.from_row(row) for row in rows]
 
-@st.cache_data(ttl=300)
+@st.cache_data()
 def get_course_topics(course: str) -> list[str]:
     res = (
         supabase_client.table("course_topics_view")
