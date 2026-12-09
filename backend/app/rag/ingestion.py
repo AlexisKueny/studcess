@@ -17,6 +17,7 @@ from docling.document_converter import DocumentConverter, PdfFormatOption
 from docling_core.transforms.chunker.doc_chunk import DocChunk
 from docling_core.transforms.chunker.hybrid_chunker import HybridChunker
 from docling_core.transforms.chunker.tokenizer.openai import OpenAITokenizer
+from docling_core.transforms.chunker.tokenizer.base import BaseTokenizer
 
 from config import open_router_client, supabase_client
 
@@ -50,16 +51,23 @@ def convert(sample: Document) -> None:
     docling_doc = result.document
     sample.docling_doc = docling_doc
     sample.page_count = docling_doc.num_pages()
+    
+class CharTokenizer(BaseTokenizer):
+    max_chars: int
+    
+    def count_tokens(self, text: str) -> int:
+        return len(text)
+    
+    def get_max_tokens(self) -> int:
+        return self.max_chars
+    
+    def get_tokenizer(self) -> Any:
+        return len
 
 def chunk(sample: Document) -> None:
-    tokenizer = OpenAITokenizer(
-        tokenizer=tiktoken.get_encoding("cl100k_base"),
-        max_tokens=500,
-    )
-
     chunker = HybridChunker(
-        tokenizer=tokenizer,
-        merge_peers=True,
+        tokenizer=CharTokenizer(max_chars=2000),
+        merge_peers=True
     )
 
     assert sample.docling_doc is not None
