@@ -46,15 +46,15 @@ def answer_question(
     
     return ChatResult(answer=answer, in_scope=True) # type: ignore
 
-def generate_study_content(schema, topic: str, course: Course, language: Language, exam_description: str, count: int | None = None):
+def generate_study_content(schema, topics: list[str], course: Course, language: Language, exam_description: str, count: int | None = None):
     """Pipeline function for advanced content generation"""
     
-    chunks = retrieve_topic_chunks(topic, course, schema, EMBEDDING_MODEL)
+    chunks = retrieve_topic_chunks(topics, course, schema, EMBEDDING_MODEL)
 
     if not chunks:
         return None
 
-    messages = build_instructions(schema, topic, course, language, exam_description, count or schema.batch_size, chunks)
+    messages = build_instructions(schema, ",".join(topics), course, language, exam_description, count or schema.batch_size, chunks)
     return generate_structured(schema, messages)
 
 def ingest_uploads(files, course: Course, language: Language, content_type: ContentType) -> None:

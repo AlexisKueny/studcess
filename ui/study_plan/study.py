@@ -26,8 +26,8 @@ for i,topic in enumerate(plan.topics):
                 st.session_state["selected_topic"] = topic
                 st.switch_page(f"study_plan/{label.lower()}.py")
 
-# TODO: Populate this page with the generated content from study plan:
-# For each day per day in between current day and exam date:
-#     - Theory page for topic covered that day
-#     - Practice questions page for topic covered that day
-# Last day before exam make the mock exam page accessible.
+st.divider()
+
+st.header("Mock exam")
+if st.button("Open mock exam"):
+    st.switch_page("study_plan/mock_exam.py")

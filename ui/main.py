@@ -23,8 +23,9 @@ study = st.Page("study_plan/study.py", title="Study", icon="📖")
 theory = st.Page("study_plan/theory.py", title="Theory", icon="📄")
 exercises = st.Page("study_plan/exercises.py", title="Exercises", icon="📝")
 profile = st.Page("profile.py", title="Profile",icon=":material/person:")
+mock_exam = st.Page("study_plan/mock_exam.py", title="Mock exam", icon="🎓")
 
-pg = st.navigation([home, chat, study, theory, exercises, profile], position="hidden")
+pg = st.navigation([home, chat, study, theory, exercises, mock_exam, profile], position="hidden")
 
 # Going home closes the open plan
 if pg.url_path == home.url_path:

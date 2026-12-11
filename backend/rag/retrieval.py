@@ -54,7 +54,7 @@ def retrieve_context(query: Query, embedding_model, K: int = 5, match_threshold:
 
     return query.context 
 
-def retrieve_topic_chunks(topic: str, course: Course, schema, embedding_model: str) -> list[dict]:
+def retrieve_topic_chunks(topics: list[str], course: Course, schema, embedding_model: str) -> list[dict]:
     """Function for chunk retrieval by topic, takes the first chunk budget chunks at the start"""
     
     chunks = []
@@ -63,7 +63,7 @@ def retrieve_topic_chunks(topic: str, course: Course, schema, embedding_model: s
         res = (
             supabase_client.table("chunks")
             .select("content, heading_path, chunk_index, documents!inner(course, content_type)")
-            .eq("topic", topic)
+            .in_("topic",topics)
             .eq("embedding_model", embedding_model)
             .eq("documents.course", course.value)
             .eq("documents.content_type", content_type.value)

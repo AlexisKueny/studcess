@@ -7,7 +7,7 @@ This file handles the categorization by topic for chunks inside documents, based
 
 from config import GENERATION_MODEL, open_router_client, supabase_client
 
-from .models import Chunk, Course, Document
+from .models import Chunk, ContentType, Course, Document
 
 CATEGORIZATION_PROMPT = """
 Here is a list of headings from a {course} course: {headings}
@@ -16,9 +16,12 @@ Content: {extract}
 
 If these headings or the sample do not cover subject matter a student would learn and be examined on (for example administration, schedules or a table of contents), reply with exactly: NONE
 If these headings or the sample belong to one of the existing topics, reply with that topic's name exactly as written.
-Otherwise, reply with a new topic name of a couple of words, in English.
+{rule}
 Reply with the topic name only.
 """
+
+NEW_TOPIC_RULE = "Otherwise, reply with a new topic name of a couple of words, in English."
+EXISTING_ONLY_RULE = "Otherwise, reply with the closest existing topic, or with exactly NONE if none is related."
 
 # Get the list of existing topics
 def get_topics(course: Course) -> list[str]:
@@ -38,9 +41,12 @@ def get_topics(course: Course) -> list[str]:
     return topics
 
 # Ask LLM to categorize a group of headings
-def ask_topic(course: Course, headings: list[str], topics: list[str], extract: str) -> str:
+def ask_topic(course: Course, headings: list[str], topics: list[str], extract: str, allow_new: bool) -> str:
     """Pass the prompt to the generation model with the course, headings and topics as context"""
-    prompt = CATEGORIZATION_PROMPT.format(course=course.value, headings=headings, extract=extract, topics=topics)
+    prompt = CATEGORIZATION_PROMPT.format(
+        course=course.value, headings=headings, extract=extract, topics=topics,
+        rule=NEW_TOPIC_RULE if allow_new else EXISTING_ONLY_RULE
+    )
     response = open_router_client.chat.send(
         model=GENERATION_MODEL,
         messages=[{"role": "user", "content": prompt}],
@@ -59,19 +65,26 @@ def categorize(sample: Document) -> None:
     
     # Group the chunks by heading parent
     for c in sample.chunks:
-        parent = c.heading_path.split(" > ")[0] if c.heading_path else sample.title
+        if not c.heading_path:
+            parent = sample.title
+        elif sample.content_type == ContentType.EXAM:
+            parent = c.heading_path.split(" > ")[-1]
+        else:
+            parent = c.heading_path.split(" > ")[0]
         
         if parent not in groups:
             groups[parent] = []
         groups[parent].append(c)
 
+    allow_new = sample.content_type != ContentType.EXAM
+
     # Assign the topic to chunks
     for parent, chunks in groups.items():
         headings = list({c.heading_path or parent for c in chunks})
         extract = "\n".join(c.content for c in chunks)[:1500]
-        topic = ask_topic(sample.course, headings, topics, extract)
+        topic = ask_topic(sample.course, headings, topics, extract,allow_new)
         
-        if topic.strip().upper() == "NONE":
+        if topic.strip().upper() == "NONE" or (not allow_new and topic not in topics):
             topic = None
         elif topic not in topics:
             topics.append(topic)

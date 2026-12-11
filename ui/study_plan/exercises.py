@@ -20,7 +20,7 @@ with st.sidebar:
 
 st.header("Multiple choise questions")
 
-batch = get_content(MCQBatch, plan, topic, language)
+batch = get_content(MCQBatch, plan, [topic], language)
 if batch:
     for i, q in enumerate(batch.questions):
         st.subheader(f"Question {i + 1}")
@@ -34,7 +34,7 @@ if batch:
 
 st.header("Open ended exercises")
 
-batch = get_content(OpenQuestionBatch, plan, topic, language)
+batch = get_content(OpenQuestionBatch, plan, [topic], language)
 if batch:
     for i, q in enumerate(batch.questions):
         st.subheader(f"Question {i + 1}")

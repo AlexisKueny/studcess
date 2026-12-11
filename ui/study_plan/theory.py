@@ -16,7 +16,7 @@ st.page_link("study_plan/study.py", label="Back to study plan", icon=":material/
 with st.sidebar:
     language = st.selectbox("Language", list(Language), format_func=lambda l: l.name.title())
 
-page = get_content(TheoryPage, plan, topic, language)
+page = get_content(TheoryPage, plan, [topic], language)
 if page:
     st.title(page.title)
     for s in page.sections:

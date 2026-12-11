@@ -65,3 +65,21 @@ Write a theory page on this topic for exam revision.
 - Only add diagrams if a visual genuinely aids understanding. Describe each diagram in text.
 - End with a section on the key points a student must remember for the exam.
 """
+
+MOCK_EXAM_PROMPT = """
+<exam_description>{exam_description}</exam_description>
+<topic>{topic}</topic>
+
+{context_block}
+
+The course material above consists of extracts from past exams, in their original order.
+Write a new mock exam that reproduces these past exams as closely as possible.
+- Keep the same structure: number of exercises, types of questions, sub-question layout, point distribution and duration if stated.
+- Keep the same difficulty, phrasing style and notation.
+- Write new questions. Do not copy a past question; change values, code and context.
+- Only cover the topics listed in <topic>.
+- Each question has a complete step-by-step solution.
+- Keep the same question formats as the past exams: multiple-choice (exactly one correct option, the answer matching an option exactly), true/false (one statement per item), or open questions.
+- Give each question a short title such as "Question 2 - Loops analysis", without the course name or the points. Put the points in the points field.
+- The extracts may be incomplete, so do not reuse the past exams' labels. Number the sub-questions of each question yourself, starting at (a). A question with a single part has no sub-question label. Do not write point markers such as "[1 Pt]" in statements.
+"""

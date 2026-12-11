@@ -11,7 +11,7 @@ from ftfy.fixes import remove_control_chars
 from postgrest.types import JSON
 from pydantic import AfterValidator, ConfigDict, Field, with_config
 
-from .prompts import MCQ_PAGE_PROMPT, OPEN_QUESTION_PAGE_PROMPT, THEORY_PAGE_PROMPT
+from .prompts import MCQ_PAGE_PROMPT, MOCK_EXAM_PROMPT, OPEN_QUESTION_PAGE_PROMPT, THEORY_PAGE_PROMPT
 
 CleanStr = Annotated[str, AfterValidator(remove_control_chars)]
 
@@ -185,6 +185,19 @@ class MCQBatch:
     batch_size = 5
 
     questions: list[MCQ]
+    
+@with_config(STRICT)
+@dataclass
+class TrueFalseStatement:
+    statement: CleanStr
+    answer: bool
+    explanation: CleanStr
+
+@with_config(STRICT)
+@dataclass
+class TrueFalse:
+    instructions: CleanStr
+    statements: Annotated[list[TrueFalseStatement], Field(min_length=1)]
 
 @with_config(STRICT)
 @dataclass
@@ -195,6 +208,28 @@ class OpenQuestionBatch:
 
     questions: list[OpenQuestion]
     
+@with_config(STRICT)
+@dataclass
+class ExamQuestion:
+    title: CleanStr
+    points: float | None
+    content: MCQ | OpenQuestion | TrueFalse
+
+@with_config(STRICT)
+@dataclass
+class MockExam:
+    title: CleanStr
+    duration_minutes: int | None
+    instructions: CleanStr
+    questions: Annotated[list[ExamQuestion], Field(min_length=1)]
+    
+    template = MOCK_EXAM_PROMPT
+    chunk_budget = {ContentType.EXAM: 30}
+    batch_size = 1
+    
+
+
+
 SCHEMAS = {
     "mcq": MCQBatch,
     "open": OpenQuestionBatch,
