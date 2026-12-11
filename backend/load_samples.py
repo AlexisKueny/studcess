@@ -1,9 +1,9 @@
 from pathlib import Path
 
 from config import EMBEDDING_MODEL, supabase_client
-from app.rag.ingestion import chunk, convert, embed_chunks
-from app.rag.models import ContentType, Course, Document, Language
-from app.rag.categorization import categorize
+from rag.ingestion import chunk, convert, embed_chunks
+from rag.models import ContentType, Course, Document, Language
+from rag.categorization import categorize
 
 RESET = True
 samples_path = Path(__file__).resolve().parent / "sample-data"

@@ -4,7 +4,7 @@ The home page of the Studcess app, where users can create and manage their study
 import streamlit as st
 from postgrest.exceptions import APIError
 
-from app.rag.models import Course
+from rag.models import Course
 from ui.models import StudyPlan
 from ui.plans_repository import create_plan, delete_plan, get_course_topics, get_plans
 

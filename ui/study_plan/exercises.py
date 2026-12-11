@@ -1,6 +1,6 @@
 import streamlit as st
 
-from app.rag.models import Language, MCQBatch, OpenQuestionBatch
+from rag.models import Language, MCQBatch, OpenQuestionBatch
 from ui.study_plan.generated_content import get_content
 from ui.models import StudyPlan
 

@@ -6,7 +6,7 @@ from typing import Any, cast
 import streamlit as st
 from postgrest.exceptions import APIError
 
-from app.rag.models import Language
+from rag.models import Language
 from config import supabase_client
 from ui.models import StudyPlan
 

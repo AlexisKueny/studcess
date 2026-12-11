@@ -1,7 +1,7 @@
 import streamlit as st
 
-from app.rag.models import Language
-from app.rag.pipeline import generate_study_content
+from rag.models import Language
+from rag.pipeline import generate_study_content
 from ui.models import StudyPlan
 from ui.plans_repository import get_generated, save_generated
 

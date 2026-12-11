@@ -5,8 +5,8 @@ import logging
 
 import streamlit as st
 
-from app.rag.models import ContentType, Language
-from app.rag.pipeline import answer_question
+from rag.models import ContentType, Language
+from rag.pipeline import answer_question
 from ui.models import StudyPlan
 
 logger = logging.getLogger(__name__)

@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from uuid import uuid4
 
-from app.rag.models import Course
+from rag.models import Course
 
 @dataclass
 class StudyPlan:
