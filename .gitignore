@@ -48,3 +48,6 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# samples
+/backend/sample-data/
