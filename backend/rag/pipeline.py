@@ -2,11 +2,14 @@
 This file works with generation.py to serve generated content to the user on demand
 """
 from dataclasses import dataclass
+from pathlib import Path
 
 from config import EMBEDDING_MODEL, GENERATION_MODEL
+from rag.categorization import categorize
+from rag.ingestion import chunk, convert, embed_chunks
 
 from .generation import NOT_COVERED, build_instructions, generate_answer, generate_structured
-from .models import ContentType, Course, Language, Query
+from .models import ContentType, Course, Document, Language, Query
 from .retrieval import retrieve_context, retrieve_topic_chunks
 
 @dataclass
@@ -53,3 +56,19 @@ def generate_study_content(schema, topic: str, course: Course, language: Languag
 
     messages = build_instructions(schema, topic, course, language, exam_description, count or schema.batch_size, chunks)
     return generate_structured(schema, messages)
+
+def ingest_uploads(files, course: Course, language: Language, content_type: ContentType) -> None:
+    for f in files:
+        doc = Document(
+            path=Path(f.name),
+            title=Path(f.name).stem,
+            course=course,
+            content_type=content_type,
+            language=language,
+            content=f.getvalue(),
+        )
+        
+        convert(doc)
+        chunk(doc)
+        categorize(doc)
+        embed_chunks(doc, EMBEDDING_MODEL)

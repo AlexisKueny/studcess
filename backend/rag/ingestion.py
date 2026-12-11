@@ -22,6 +22,9 @@ from config import open_router_client, supabase_client
 
 from .models import Chunk, Document
 
+from io import BytesIO
+from docling.datamodel.base_models import DocumentStream,InputFormat
+
 logger = logging.getLogger(__name__)
 
 def convert(sample: Document) -> None:
@@ -45,8 +48,13 @@ def convert(sample: Document) -> None:
         },
         show_progress=True,
     )
+    
+    if sample.content:
+        source = DocumentStream(name=sample.path.name, stream=BytesIO(sample.content))
+    else:
+        source = sample.path
 
-    result = converter.convert(sample.path)
+    result = converter.convert(source)
     docling_doc = result.document
     sample.docling_doc = docling_doc
     sample.page_count = docling_doc.num_pages()

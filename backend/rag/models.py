@@ -42,6 +42,7 @@ class Document:
     page_count: int | None = None
     file_hash: str | None = None
     chunks: list[Chunk] | None = None
+    content: bytes | None = None
 
     # Set after docling document has been generated
     docling_doc: DoclingDocument | None = None
@@ -50,7 +51,8 @@ class Document:
     id: UUID | None = None
 
     def __post_init__(self):
-        self.file_hash = hashlib.sha256(self.path.read_bytes()).hexdigest()
+        data = self.content if self.content is not None else self.path.read_bytes()
+        self.file_hash = hashlib.sha256(data).hexdigest()
 
     @property
     def row(self) -> dict:
