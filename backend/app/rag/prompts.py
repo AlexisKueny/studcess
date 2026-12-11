@@ -61,7 +61,7 @@ THEORY_PAGE_PROMPT = """
 
 Write a theory page on this topic for exam revision.
 - Split it into sections, each covering one concept, ordered from foundational to advanced.
-- In each section, explain the concept clearly, then give a short worked example where it helps.
+- In each section, explain the concept clearly, then give a short example where it helps.
 - Only add diagrams if a visual genuinely aids understanding. Describe each diagram in text.
 - End with a section on the key points a student must remember for the exam.
 """
