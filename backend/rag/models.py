@@ -8,12 +8,11 @@ from uuid import UUID
 
 from docling_core.types.doc.document import DoclingDocument
 from ftfy.fixes import remove_control_chars
-from postgrest.types import JSON
-from pydantic import AfterValidator, ConfigDict, Field, with_config
+from pydantic import AfterValidator, ConfigDict, Field, StringConstraints, with_config
 
-from .prompts import MCQ_PAGE_PROMPT, MOCK_EXAM_PROMPT, OPEN_QUESTION_PAGE_PROMPT, THEORY_PAGE_PROMPT
+from .prompts import MCQ_PAGE_PROMPT, MOCK_EXAM_PROMPT, OPEN_QUESTION_PAGE_PROMPT, THEORY_PAGE_PROMPT, TRUE_FALSE_PAGE_PROMPT
 
-CleanStr = Annotated[str, AfterValidator(remove_control_chars)]
+CleanStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1), AfterValidator(remove_control_chars)]
 
 # --------- Enums ------------
 class ContentType(str, Enum):
@@ -188,16 +187,19 @@ class MCQBatch:
     
 @with_config(STRICT)
 @dataclass
-class TrueFalseStatement:
+class TrueFalse:
     statement: CleanStr
     answer: bool
     explanation: CleanStr
-
+    
 @with_config(STRICT)
 @dataclass
-class TrueFalse:
-    instructions: CleanStr
-    statements: Annotated[list[TrueFalseStatement], Field(min_length=1)]
+class TrueFalseBatch:
+    template = TRUE_FALSE_PAGE_PROMPT
+    chunk_budget = {ContentType.EXERCISES: 10, ContentType.THEORY: 5}
+    batch_size = 5
+
+    questions: list[TrueFalse]
 
 @with_config(STRICT)
 @dataclass
@@ -213,7 +215,7 @@ class OpenQuestionBatch:
 class ExamQuestion:
     title: CleanStr
     points: float | None
-    content: MCQ | OpenQuestion | TrueFalse
+    content: MCQ | OpenQuestion | TrueFalseBatch
 
 @with_config(STRICT)
 @dataclass
@@ -227,9 +229,6 @@ class MockExam:
     chunk_budget = {ContentType.EXAM: 30}
     batch_size = 1
     
-
-
-
 SCHEMAS = {
     "mcq": MCQBatch,
     "open": OpenQuestionBatch,

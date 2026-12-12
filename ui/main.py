@@ -24,8 +24,9 @@ theory = st.Page("study_plan/theory.py", title="Theory", icon="📄")
 exercises = st.Page("study_plan/exercises.py", title="Exercises", icon="📝")
 profile = st.Page("profile.py", title="Profile",icon=":material/person:")
 mock_exam = st.Page("study_plan/mock_exam.py", title="Mock exam", icon="🎓")
+dashboard = st.Page("study_plan/dashboard.py", title="Dashboard", icon="📊")
 
-pg = st.navigation([home, chat, study, theory, exercises, mock_exam, profile], position="hidden")
+pg = st.navigation([home, chat, study, theory, exercises, mock_exam,dashboard, profile], position="hidden")
 
 # Going home closes the open plan
 if pg.url_path == home.url_path:
@@ -39,6 +40,7 @@ with st.sidebar:
         st.header(plan.exam_name)
         st.page_link(chat)
         st.page_link(study)
+        st.page_link(dashboard)
     
     logout_button()
 

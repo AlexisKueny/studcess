@@ -5,7 +5,7 @@ Goal: define the MVP and plan out the expected deliverables for each week
 
 - Review this plan
 - Define MVP (minimal viable product)
-- Define the MVP subjects. My proposition are commonly shared first year's bachelor's subject such as **analysis**,**linear algebra**,**intro to programming**,**intro to physics**, **probability and statistics** 
+- Define the MVP subjects. My proposition are commonly shared first year's bachelor's subject such as **analysis**,**imperative programming**, **computer architecture**
 - Define supported languages (english/french etc.)
 - Find a suitable local or cloud LLM model for the RAG
 - Discuss legal contraints (fair use, licensing and copyright), especially for exam papers
@@ -20,7 +20,6 @@ Goal: setup everything to begin development
 - Create streamlit frontend
 - Setup supabase (postgres DB, auth, object storage, vector DB)
 - Get a cloud LLM API key for the RAG
-- Initial deployment
 
 Done definition: Everything setup and functional
 
@@ -75,9 +74,8 @@ Goal: establish a strategy for the retrieval step
 - Expanded retrieval: embed query, similarity search and apply metadata filters
 - Expand the LLM prompt template for all of the use cases
 - Handle special cases: "out of scope", prompt injection attacks
-- Continuously collect metrics
 
-Done definition: Working RAG on the launch subjects. Evaluation metrics collected.
+Done definition: Working RAG on the launch subjects.
 
 ## W6: Advanced generation pipeline
 Goal: generate large structured amounts of content beyond simple Q/A
@@ -85,38 +83,30 @@ Goal: generate large structured amounts of content beyond simple Q/A
 - Initialization: a job is submitted to request one of several types of content: theory, exercises or mock exams through a tailored prompt template which first needs to get augmented with context and schemas:
     - Context: context from the relevant call, therefore RAG calls are made to retrieve crucial information to handle a request. Eg. Generate a MCQ style question on scala operators, we would need to search the course material for information about scala operators
     - Schemas: the formatting for the generation job. For example if we wish to make  MCQ style question we will need a schema: Question, 4 choices and a solution to this question
-- The job is submitted in a queue, implement parrelization to handle multiple such jobs at once. For example, for a page of 10 MCQ questions it is better to generate several at once rather than 1 by 1.
 
 ## W7: Frontend integration
 Goal: Build a frontend to support user interaction
 
 - Page design, layout and navigation
-- Signup and login pages
-- Profile page for the user
 - Study plan CRUD
     - Study plan form: Users add exam date, exam description, topics etc to help specify their study plans for the exam they are preparing
     - Users can have multiple ongoing study plans and should easily be able to switch between them
-    - Users can update their ongoing study plans by modifying information
     - Users can delete their study plans
 - Interactive theory format
     - Styled, easy to read and understand, correctly seperated and classified (not one big blob)
-    - Can be saved into pdf format
-    - Nice to have: diagrams and pictures inside the theory pages
 - Exercise format
     - Interactive UI such as checkboxes for MCQs, text fields for open-ended questions
     - Direct feedback: users will be able to verify their answers and see what they got right or wrong with reasons
-- Mock exam format, simulated to ressemble what the real exam could look like. Would come with an "exam mode" to simulate real exam constraints such as a timer
+- Mock exam format, simulated to ressemble what the real exam could look like. 
     - Format modelled after the user's specifications
-    - Timer for completion, also taken from the user's specifications
-    - Feedback post submission: grade + corrections
-    - Possibility to try again, generate a new exam
+    - Feedback post submission: corrections
 - Chatbot interface, which the user can use to ask questions
 - Connect frontend to backend
 - Load and error states
 
 Done definition: There is a user interface for the project
 
-## W9: User uploads
+## W8: User uploads
 Goal: Support user uploads to help tailor the RAG to their use
 
 - Upload UI for user provided files
@@ -126,21 +116,23 @@ Goal: Support user uploads to help tailor the RAG to their use
 
 Done definition: Users are able to upload documents, such as their personal notes to their study plans.
 
-## W10: Mock exams
+## W9: Mock exams
 Goal: Generate mock exams that are close to past exam samples provided by students, in order to closely simulate how it could look like
 
 - Setup schema for the mock exam
 - Retrieve context from past exam samples
-- Make the generation prompt for past exams
-- Setup LLM judge to correct the exam
+- Refine the generation prompt
 - Test to make sure it works properly
 
 Done definition: Mock exams are functional from the application
 
-## W11: Progress dashboard
+## W10: Progress dashboard
 Goal: create a simple user dashboard to track how the user performs in their studies
+
 - Accuracy per topic: evaluate how well the student performs on the practice questions for each topic
 - Completion rate: track how many topics the student has covered for a particular plan
+
+Done definition: there is a dashboard for each active study plan
 
 ## W11: Evaluation
 Goal: Evaluate different embedding and generation models to see how they perform, in order to determine which are the best fit
@@ -153,9 +145,17 @@ Goal: Evaluate different embedding and generation models to see how they perform
     - Classification: Test the generation model to determine how well the model classifies the topic for chunks of data
     - Generation: Let an LLM be the judge against a set of criterion
 
+Done definition: The evaluation is comprehensive and covers all the LLM use cases
+
 ## W12: Project wrapup
-Goal: prepare the project for the presentation
+Goal: prepare the project for submission
 
 - Plan the project demo
+- Self assessment document
 - Create the presentation slides
 - Gather graphs for visualization of the application metrics
+- Clean the code
+- Ensure that sensitive data (keys, samples) are not inside git
+- README.md
+
+Done definition: the project is in a deliverable state

@@ -86,6 +86,16 @@ create table if not exists generated_content (
   primary key (plan_id, topic, language, schema_name)
 );
 
+create table if not exists question_attempts (
+  plan_id         uuid not null references study_plans(id) on delete cascade,
+  topic           text not null,
+  schema_name     text not null,
+  question_index  int not null,
+  correct         boolean not null,
+  created_at      timestamptz not null default now(),
+  primary key (plan_id, topic, schema_name, question_index)
+);
+
 --- functions ---
 create or replace function match_chunks(
   query_embedding vector,

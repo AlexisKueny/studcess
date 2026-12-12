@@ -41,6 +41,19 @@ Write {count} multiple-choice questions on this topic.
 - Model the style and difficulty after the material if applicable
 """
 
+TRUE_FALSE_PAGE_PROMPT = """
+<exam_description>{exam_description}</exam_description>
+<topic>{topic}</topic>
+
+{context_block}
+
+Write {count} true/false statements on this topic.
+- Each statement tests a different concept. No two statements may be near-duplicates.
+- Mix true and false statements. False statements reflect common mistakes, not obvious errors.
+- Each statement is unambiguous: it is entirely true or entirely false.
+- The explanation says why the statement is true or false.
+"""
+
 OPEN_QUESTION_PAGE_PROMPT = """
 <exam_description>{exam_description}</exam_description>
 <topic>{topic}</topic>
@@ -78,8 +91,12 @@ Write a new mock exam that reproduces these past exams as closely as possible.
 - Keep the same difficulty, phrasing style and notation.
 - Write new questions. Do not copy a past question; change values, code and context.
 - Only cover the topics listed in <topic>.
-- Each question has a complete step-by-step solution.
-- Keep the same question formats as the past exams: multiple-choice (exactly one correct option, the answer matching an option exactly), true/false (one statement per item), or open questions.
+- Keep the same question formats as the past exams. Each question is one of:
+  - a multiple-choice question: exactly one correct option, the answer matching an option exactly;
+  - a true/false block: a list of statements that are each true or false. Never write true/false statements as an open question;
+  - an open question: it contains all its sub-questions and the material they refer to (introduction, complete grammar, code or data), and its answer is a complete step-by-step solution.
 - Give each question a short title such as "Question 2 - Loops analysis", without the course name or the points. Put the points in the points field.
 - The extracts may be incomplete, so do not reuse the past exams' labels. Number the sub-questions of each question yourself, starting at (a). A question with a single part has no sub-question label. Do not write point markers such as "[1 Pt]" in statements.
+- Every question and every true/false statement has an explanation.
+- The past exams contain blank answer lines written as rows of dots (such as "........"). Never reproduce them; students answer in a separate field.
 """
