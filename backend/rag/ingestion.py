@@ -25,8 +25,6 @@ from .models import Chunk, Document
 from io import BytesIO
 from docling.datamodel.base_models import DocumentStream,InputFormat
 
-logger = logging.getLogger(__name__)
-
 def convert(sample: Document) -> None:
     pdf_pipeline_options = PdfPipelineOptions(
         do_ocr=True,
@@ -98,7 +96,7 @@ def chunk(sample: Document) -> None:
 
         pages = list(set(pages))
 
-        logger.debug("CHUNK %s | headings=%s | pages=%s", i, headings, pages)
+        print(i, headings, pages)
 
         # Register chunk objects
         sample.chunks.append(
@@ -112,7 +110,7 @@ def chunk(sample: Document) -> None:
         )
 
     assert sample.chunks is not None
-    logger.info("Sample chunks length: %d", len(sample.chunks))
+    print("Sample chunks length:", len(sample.chunks))
 
 
 def embed_chunks(sample: Document, embedding_model: str) -> None:
@@ -126,7 +124,7 @@ def embed_chunks(sample: Document, embedding_model: str) -> None:
     )
     row: dict[str, Any] = doc_response.data[0] # type: ignore
     sample.id = UUID(row["id"])
-    logger.info("Stored document %s", sample.title)
+    print(sample.title)
 
     response = open_router_client.embeddings.generate(
         input=[c.embedded_text for c in sample.chunks],
@@ -146,4 +144,4 @@ def embed_chunks(sample: Document, embedding_model: str) -> None:
     
     
     
-    logger.info("Embedded %d chunks for %s", len(sample.chunks), sample.title)
+    print(len(sample.chunks), sample.title)
