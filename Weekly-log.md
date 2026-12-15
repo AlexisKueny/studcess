@@ -1,5 +1,6 @@
-# Week 0
+# Week 1
 Implemented features:
+- Setup the vector database inside supabase, and make sure connections work
 - Initial RAG pipeline:
     - Multi document support: the RAG supports material from various themes differing in course, course type and language. The mentionned fields serve as hard filters to assist retrieval.
     - Document processing: document processing is handled by Docling, to normalize input documents into pdf format. This allows the detection of notable features such as headings to perform smart chunking
@@ -21,7 +22,7 @@ Encountered difficulties:
 - Document processing with docling takes a lot of time, CUDA parrelization could help
 - Rag innacuracies: fails to answer question on a topic, but answers correctly when reframed. Needs fine tuning
 
-# Week 1
+# Week 2
 Implemented features:
 - Proper RAG backend
 - LLM assisted classification system of chunk headers into topics: this was a necessary step in order to properly render generated content in created study plans. How it works is that it basically groups chunks by their headings, for example (8. Structures de données 1 Les tableaux) and ask an LLM to classify as the most likely topics. I also pass it a memory of previously classified topics so that it can be classified as one of them if the relationship is close enough. 2 benefits: I get to properly differentiate chunks inside a document by their respective topics, and we get to filter noise (for example admin slides etc.)
@@ -38,8 +39,9 @@ Continuous work:
 - Fine tuning: Fine tuning of prompts and context retrieval to improve generation results.
 - Pipeline oprimization: Optimizing the pipeline to improve latency and output quality
 
-# Week 2
+# Week 3
 Implemented features:
+- Total ingestion of 3 courses: Imperative programming, Analyse 1 and Computer architecture
 - MVP full stack application with a user interface connected to the RAG backend. Persistance by expanding the postgres database.
 - Mock exam generation: generation of mock exam designed to model past exams loaded into the application.
 - Small dashboard for user performance tracking across the study plan.
