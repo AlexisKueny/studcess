@@ -1,15 +1,11 @@
 """
 The chat interface, where users can ask direct questions about their course material
 """
-import logging
-
 import streamlit as st
 
 from rag.models import ContentType, Language
 from rag.pipeline import answer_question
 from ui.models import StudyPlan
-
-logger = logging.getLogger(__name__)
 
 # Only reachable with an open plan
 plan: StudyPlan | None = st.session_state.get("selected_study_plan")
@@ -40,7 +36,8 @@ for m in messages:
     with st.chat_message(m["role"]):
         st.markdown(m["content"])
 
-if prompt := st.chat_input(f"Ask about {plan.exam_name}"):
+prompt = st.chat_input(f"Ask about {plan.exam_name}")
+if prompt:
     messages.append({"role": "user", "content": prompt})
 
     with st.chat_message("user"):
@@ -52,8 +49,8 @@ if prompt := st.chat_input(f"Ask about {plan.exam_name}"):
                 result = answer_question(
                     prompt, plan.course, content_type, language
                 )
-        except Exception:
-            logger.exception("answer_question failed")
+        except Exception as e:
+            print(e)
             st.error("An error occurred while processing your request.")
             st.stop()
 

@@ -36,16 +36,12 @@ st.metric("Topics completed", f"{completed} / {len(plan.topics)}")
 st.progress(completed / len(plan.topics))
 
 st.header("Accuracy per topic")
-st.dataframe(
-    stats.reset_index(),
-    column_config={
-        "topic": st.column_config.TextColumn("Topic"),
-        "answered": st.column_config.NumberColumn("Answered"),
-        "correct": st.column_config.NumberColumn("Correct"),
-        "accuracy": st.column_config.ProgressColumn("Accuracy", format="percent", min_value=0, max_value=1),
-    },
-    hide_index=True,
-)
+practiced = stats[stats["answered"] > 0]
+
+if practiced.empty:
+    st.caption("No answers yet.")
+else:
+    st.bar_chart(practiced["accuracy"] * 100, horizontal=True, x_label="Accuracy (%)", y_label="",color="green")
 
 st.header("Mock exam")
 if exam_attempts.empty:

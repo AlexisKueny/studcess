@@ -10,12 +10,12 @@ load_dotenv()
 open_router_client = OpenRouter(api_key=os.getenv("OPENROUTER_SDK_KEY")) 
 
 # Supabase config
-url = os.getenv("VECTOR_DB_URL")
-key = os.getenv("VECTOR_DB_KEY")
-public_key = os.getenv("VECTOR_DB_PUBLIC_KEY")
+profile = "EVAL_DB" if os.getenv("STUDCESS_ENV") == "eval" else "VECTOR_DB"
+url = os.getenv(f"{profile}_URL")
+key = os.getenv(f"{profile}_KEY")
 
 if not url or not key:
-    raise RuntimeError("VECTOR_DB_URL and VECTOR_DB_KEY must be set in .env")
+    raise RuntimeError(f"{profile}_URL and {profile}_KEY must be set in .env")
 supabase_client = create_client(url, key)
 
 # Model selection

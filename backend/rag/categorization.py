@@ -20,7 +20,7 @@ If these headings or the sample belong to one of the existing topics, reply with
 Reply with the topic name only.
 """
 
-NEW_TOPIC_RULE = "Otherwise, reply with a new topic name of a couple of words, in English."
+NEW_TOPIC_RULE = "Otherwise, reply with a new topic name of a couple of words, in English. A topic should cover about one chapter of the course, never the whole course."
 EXISTING_ONLY_RULE = "Otherwise, reply with the closest existing topic, or with exactly NONE if none is related."
 
 # Get the list of existing topics
@@ -41,29 +41,23 @@ def get_topics(course: Course) -> list[str]:
     return topics
 
 # Ask LLM to categorize a group of headings
-def ask_topic(course: Course, headings: list[str], topics: list[str], extract: str, allow_new: bool) -> str:
+def ask_topic(course: Course, headings: list[str], topics: list[str], extract: str, allow_new: bool, generation_model: str) -> str:
     """Pass the prompt to the generation model with the course, headings and topics as context"""
     prompt = CATEGORIZATION_PROMPT.format(
         course=course.value, headings=headings, extract=extract, topics=topics,
         rule=NEW_TOPIC_RULE if allow_new else EXISTING_ONLY_RULE
     )
     response = open_router_client.chat.send(
-        model=GENERATION_MODEL,
+        model=generation_model,
         messages=[{"role": "user", "content": prompt}],
     )
     
-    content: str = response.choices[0].message.content # type: ignore
+    content: str = response.choices[0].message.content or "" # type: ignore
     return content.strip()
 
-# General method
-def categorize(sample: Document) -> None:
+def group_chunks(sample: Document) -> dict[str, list[Chunk]]:
     assert sample.chunks is not None
-
-    topics = get_topics(sample.course)
-    
     groups: dict[str, list[Chunk]] = {}
-    
-    # Group the chunks by heading parent
     for c in sample.chunks:
         if not c.heading_path:
             parent = sample.title
@@ -71,10 +65,16 @@ def categorize(sample: Document) -> None:
             parent = c.heading_path.split(" > ")[-1]
         else:
             parent = c.heading_path.split(" > ")[0]
-        
-        if parent not in groups:
-            groups[parent] = []
-        groups[parent].append(c)
+        groups.setdefault(parent, []).append(c)
+    return groups
+
+
+def categorize(sample: Document) -> None:
+    assert sample.chunks is not None
+
+    topics = get_topics(sample.course)
+    
+    groups: dict[str, list[Chunk]] = group_chunks(sample)
 
     allow_new = sample.content_type != ContentType.EXAM
 
@@ -82,7 +82,7 @@ def categorize(sample: Document) -> None:
     for parent, chunks in groups.items():
         headings = list({c.heading_path or parent for c in chunks})
         extract = "\n".join(c.content for c in chunks)[:1500]
-        topic = ask_topic(sample.course, headings, topics, extract,allow_new)
+        topic = ask_topic(sample.course, headings, topics, extract,allow_new,GENERATION_MODEL)
         
         if topic.strip().upper() == "NONE" or (not allow_new and topic not in topics):
             topic = None
