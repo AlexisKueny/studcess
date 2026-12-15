@@ -66,7 +66,7 @@ if batch:
                 st.error(f"Wrong, the statement is {'true' if q.answer else 'false'}")
             st.caption(q.explanation)
 
-st.header("Multiple choise questions")
+st.header("Multiple choice questions")
 
 batch = get_content(MCQBatch, plan, [topic], language)
 if batch:
