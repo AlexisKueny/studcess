@@ -3,17 +3,13 @@ from enum import Enum
 import hashlib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated
 from uuid import UUID
 
 from docling_core.types.doc.document import DoclingDocument
 from ftfy.fixes import remove_control_chars
-from postgrest.types import JSON
-from pydantic import AfterValidator, ConfigDict, Field, with_config
+from pydantic import ConfigDict, Field, field_validator, with_config
 
-from .prompts import MCQ_PAGE_PROMPT, OPEN_QUESTION_PAGE_PROMPT, THEORY_PAGE_PROMPT
-
-CleanStr = Annotated[str, AfterValidator(remove_control_chars)]
+from .prompts import MCQ_PAGE_PROMPT, MOCK_EXAM_PROMPT, OPEN_QUESTION_PAGE_PROMPT, THEORY_PAGE_PROMPT, TRUE_FALSE_PAGE_PROMPT
 
 # --------- Enums ------------
 class ContentType(str, Enum):
@@ -42,6 +38,7 @@ class Document:
     page_count: int | None = None
     file_hash: str | None = None
     chunks: list[Chunk] | None = None
+    content: bytes | None = None
 
     # Set after docling document has been generated
     docling_doc: DoclingDocument | None = None
@@ -50,7 +47,8 @@ class Document:
     id: UUID | None = None
 
     def __post_init__(self):
-        self.file_hash = hashlib.sha256(self.path.read_bytes()).hexdigest()
+        data = self.content if self.content is not None else self.path.read_bytes()
+        self.file_hash = hashlib.sha256(data).hexdigest()
 
     @property
     def row(self) -> dict:
@@ -76,7 +74,7 @@ class Chunk:
 
     # 2. Fill out when we apply the embedding model
     embedding: list[float] | None = None
-    embedding_model: str | None = None  # The embedding model used to generate the embedding
+    embedding_model: str | None = None  
 
     @property
     def embedded_text(self) -> str:
@@ -133,16 +131,27 @@ class Result:
     correct: bool
     
 # -------- Content generation -----------------
-STRICT = ConfigDict(extra="forbid")
+STRICT = ConfigDict(extra="forbid", str_strip_whitespace=True, str_min_length=1)
+
+@dataclass
+class GeneratedContent:
+    @field_validator("*", mode="before")
+    @classmethod
+    def clean_text(cls, value):
+        if isinstance(value, str):
+            return remove_control_chars(value)
+        if isinstance(value, list):
+            return [remove_control_chars(v) if isinstance(v, str) else v for v in value]
+        return value
 
 # Exercises
 @with_config(STRICT)
 @dataclass
-class MCQ:
-    question: CleanStr
-    options: Annotated[list[CleanStr], Field(min_length=4, max_length=4)]
-    answer: CleanStr
-    explanation: CleanStr
+class MCQ(GeneratedContent):
+    question: str = Field()
+    options: list[str] = Field(min_length=4, max_length=4)
+    answer: str = Field()
+    explanation: str = Field()
 
     def __post_init__(self):
         if self.answer not in self.options:
@@ -150,48 +159,81 @@ class MCQ:
 
 @with_config(STRICT)
 @dataclass
-class OpenQuestion:
-    question: CleanStr
-    answer: CleanStr
-    explanation: CleanStr
+class OpenQuestion(GeneratedContent):
+    question: str
+    answer: str
+    explanation: str
 
 # Theory
 @with_config(STRICT)
 @dataclass
-class Section:
-    title: CleanStr
-    content: CleanStr
-    diagrams: list[CleanStr] | None
+class Section(GeneratedContent):
+    title: str
+    content: str
+    diagrams: list[str] | None
 
 @with_config(STRICT)
 @dataclass
-class TheoryPage:
+class TheoryPage(GeneratedContent):
     template = THEORY_PAGE_PROMPT
     chunk_budget = {ContentType.THEORY: 10}
     batch_size = 1
 
-    title: CleanStr
-    sections: Annotated[list[Section], Field(min_length=1)]
-
-# TODO: mock exam definition
+    title: str
+    sections: list[Section] = Field(min_length=1)
 
 @with_config(STRICT)
 @dataclass
-class MCQBatch:
+class MCQBatch(GeneratedContent):
     template = MCQ_PAGE_PROMPT
     chunk_budget = {ContentType.EXERCISES: 10, ContentType.THEORY: 5}
     batch_size = 5
 
     questions: list[MCQ]
+    
+@with_config(STRICT)
+@dataclass
+class TrueFalse(GeneratedContent):
+    statement: str
+    answer: bool
+    explanation: str
+    
+@with_config(STRICT)
+@dataclass
+class TrueFalseBatch(GeneratedContent):
+    template = TRUE_FALSE_PAGE_PROMPT
+    chunk_budget = {ContentType.EXERCISES: 10, ContentType.THEORY: 5}
+    batch_size = 5
+
+    questions: list[TrueFalse]
 
 @with_config(STRICT)
 @dataclass
-class OpenQuestionBatch:
+class OpenQuestionBatch(GeneratedContent):
     template = OPEN_QUESTION_PAGE_PROMPT
     chunk_budget = {ContentType.EXERCISES: 10, ContentType.THEORY: 5}
     batch_size = 2
 
     questions: list[OpenQuestion]
+    
+@with_config(STRICT)
+@dataclass
+class ExamQuestion(GeneratedContent):
+    title: str
+    points: float | None
+    content: MCQ | OpenQuestion | TrueFalseBatch
+
+@with_config(STRICT)
+@dataclass
+class MockExam(GeneratedContent):
+    title: str
+    duration_minutes: int | None
+    instructions: str
+    questions: list[ExamQuestion] = Field(min_length=1)
+    
+    template = MOCK_EXAM_PROMPT
+    chunk_budget = {ContentType.EXAM: 30}
+    batch_size = 1
     
 SCHEMAS = {
     "mcq": MCQBatch,

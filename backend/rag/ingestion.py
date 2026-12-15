@@ -22,7 +22,8 @@ from config import open_router_client, supabase_client
 
 from .models import Chunk, Document
 
-logger = logging.getLogger(__name__)
+from io import BytesIO
+from docling.datamodel.base_models import DocumentStream,InputFormat
 
 def convert(sample: Document) -> None:
     pdf_pipeline_options = PdfPipelineOptions(
@@ -45,8 +46,13 @@ def convert(sample: Document) -> None:
         },
         show_progress=True,
     )
+    
+    if sample.content:
+        source = DocumentStream(name=sample.path.name, stream=BytesIO(sample.content))
+    else:
+        source = sample.path
 
-    result = converter.convert(sample.path)
+    result = converter.convert(source)
     docling_doc = result.document
     sample.docling_doc = docling_doc
     sample.page_count = docling_doc.num_pages()
@@ -90,7 +96,7 @@ def chunk(sample: Document) -> None:
 
         pages = list(set(pages))
 
-        logger.debug("CHUNK %s | headings=%s | pages=%s", i, headings, pages)
+        print(i, headings, pages)
 
         # Register chunk objects
         sample.chunks.append(
@@ -104,7 +110,7 @@ def chunk(sample: Document) -> None:
         )
 
     assert sample.chunks is not None
-    logger.info("Sample chunks length: %d", len(sample.chunks))
+    print("Sample chunks length:", len(sample.chunks))
 
 
 def embed_chunks(sample: Document, embedding_model: str) -> None:
@@ -118,7 +124,7 @@ def embed_chunks(sample: Document, embedding_model: str) -> None:
     )
     row: dict[str, Any] = doc_response.data[0] # type: ignore
     sample.id = UUID(row["id"])
-    logger.info("Stored document %s", sample.title)
+    print(sample.title)
 
     response = open_router_client.embeddings.generate(
         input=[c.embedded_text for c in sample.chunks],
@@ -138,4 +144,4 @@ def embed_chunks(sample: Document, embedding_model: str) -> None:
     
     
     
-    logger.info("Embedded %d chunks for %s", len(sample.chunks), sample.title)
+    print(len(sample.chunks), sample.title)

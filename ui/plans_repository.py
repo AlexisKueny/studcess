@@ -77,3 +77,25 @@ def save_generated(plan_id:str, topic:str, language:Language, schema, content) -
         "schema_name": schema.__name__,
         "content": TypeAdapter(schema).dump_python(content,mode="json")
     }).execute()
+    
+def record_attempt(plan_id: str, topic: str, schema, question_index: int, correct: bool) -> None:
+    supabase_client.table("question_attempts").upsert({        
+        "plan_id": plan_id,
+        "topic": topic,
+        "schema_name": schema.__name__,
+        "question_index": question_index,
+        "correct": correct,
+        },
+        on_conflict="plan_id,topic,schema_name,question_index",
+        ignore_duplicates=True,
+    ).execute()
+
+def get_attempts(plan_id: str) -> list[dict]:
+    res = (
+        supabase_client.table("question_attempts")
+        .select("topic, schema_name, correct")
+        .eq("plan_id",plan_id)
+        .execute()
+    )
+    
+    return cast(list[dict[str, Any]], res.data)

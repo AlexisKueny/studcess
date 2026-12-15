@@ -4,14 +4,11 @@ File containing all the different retrieval methods for the RAG
 
 from __future__ import annotations
 
-import logging
 from typing import cast
 
 from config import open_router_client, supabase_client
 
 from .models import Course, Query
-
-logger = logging.getLogger(__name__)
 
 
 def retrieve_context(query: Query, embedding_model, K: int = 5, match_threshold: float = 0.5):
@@ -21,9 +18,9 @@ def retrieve_context(query: Query, embedding_model, K: int = 5, match_threshold:
             input=query.question,
             model=embedding_model,
         )
-        logger.debug("Question successfully embedded")
+        print("Question successfully embedded")
     except Exception as e:
-        logger.error("Error embedding chunk: %s", e)
+        print("Error embedding chunk:", e)
         raise
 
     if isinstance(res, str):
@@ -45,16 +42,16 @@ def retrieve_context(query: Query, embedding_model, K: int = 5, match_threshold:
             },
         ).execute()
 
-        logger.debug("Retrieval success: %s", res.data)
+        print("Retrieval success:", res.data)
 
         query.context = cast(list[dict], res.data)
     except Exception as e:
-        logger.error("Error retrieving context: %s", e)
+        print("Error retrieving context:", e)
         raise 
 
     return query.context 
 
-def retrieve_topic_chunks(topic: str, course: Course, schema, embedding_model: str) -> list[dict]:
+def retrieve_topic_chunks(topics: list[str], course: Course, schema, embedding_model: str) -> list[dict]:
     """Function for chunk retrieval by topic, takes the first chunk budget chunks at the start"""
     
     chunks = []
@@ -63,7 +60,7 @@ def retrieve_topic_chunks(topic: str, course: Course, schema, embedding_model: s
         res = (
             supabase_client.table("chunks")
             .select("content, heading_path, chunk_index, documents!inner(course, content_type)")
-            .eq("topic", topic)
+            .in_("topic",topics)
             .eq("embedding_model", embedding_model)
             .eq("documents.course", course.value)
             .eq("documents.content_type", content_type.value)

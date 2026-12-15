@@ -5,8 +5,9 @@ from rag.pipeline import generate_study_content
 from ui.models import StudyPlan
 from ui.plans_repository import get_generated, save_generated
 
-def get_content(schema,plan: StudyPlan, topic: str, language: Language):
+def get_content(schema,plan: StudyPlan, topics: list[str], language: Language, not_covered: str = "This topic isnt covered in the course material"):
     generated: dict = st.session_state.setdefault("generated_content", {})
+    topic = ", ".join(topics)
     key = (plan.id, topic, language, schema.__name__)
     
     if key not in generated:
@@ -21,7 +22,7 @@ def get_content(schema,plan: StudyPlan, topic: str, language: Language):
             
             with st.spinner("Generating content"):
                 try:
-                    generated[key] = generate_study_content(schema, topic, plan.course, language, exam_description)
+                    generated[key] = generate_study_content(schema, topics, plan.course, language, exam_description)
                 except Exception as e:
                     print("Error generating content",e)
                     st.error("An error occured generating the content.")
@@ -32,7 +33,7 @@ def get_content(schema,plan: StudyPlan, topic: str, language: Language):
                 save_generated(plan.id, topic, language, schema, generated[key])
     
     if generated[key] is None:
-        st.info("This topic isnt covered in the course material")
+        st.info(not_covered)
     
     return generated[key]
 
